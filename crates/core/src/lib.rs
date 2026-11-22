@@ -1,3 +1,13 @@
+pub mod error;
+pub mod finding;
+pub mod report;
+
+pub use error::{Error, Result};
+pub use finding::{
+    CheckRecord, CheckStatus, Confidence, Finding, FindingClass, Location, Reproduction, Severity,
+};
+pub use report::{NOT_AN_AUDIT_STATEMENT, Report, RunMetadata, SCHEMA_VERSION};
+
 pub const PROJECT_NAME: &str = "Soroban ZK Sentinel";
 
 #[cfg(test)]
