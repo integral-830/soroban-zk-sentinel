@@ -1,9 +1,11 @@
+pub mod config;
 pub mod error;
 pub mod finding;
 pub mod render;
 pub mod report;
 pub mod sarif;
 
+pub use config::{Backend, Binding, BudgetConfig, Config, ConfigError, PublicInputField};
 pub use error::{Error, Result};
 pub use finding::{
     CheckRecord, CheckStatus, Confidence, Finding, FindingClass, Location, Reproduction, Severity,
