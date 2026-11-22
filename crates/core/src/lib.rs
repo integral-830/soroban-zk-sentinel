@@ -1,8 +1,10 @@
+pub mod adapter;
 pub mod config;
 pub mod error;
 pub mod finding;
 pub mod render;
 pub mod report;
+pub mod rng;
 pub mod sarif;
 
 pub use config::{Backend, Binding, BudgetConfig, Config, ConfigError, PublicInputField};
