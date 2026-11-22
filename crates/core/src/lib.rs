@@ -1,6 +1,8 @@
 pub mod error;
 pub mod finding;
+pub mod render;
 pub mod report;
+pub mod sarif;
 
 pub use error::{Error, Result};
 pub use finding::{
