@@ -1,0 +1,19 @@
+[package]
+name = "soroban-zk-sentinel-reference"
+description = "Reference Groth16/BN254 verifier and toy privacy pool contracts used to exercise Soroban ZK Sentinel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+soroban-sdk.workspace = true
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+soroban-zk-sentinel-groth16-bn254 = { path = "../adapters/groth16-bn254", features = ["prover"] }
+ark-bn254.workspace = true
+ark-ff.workspace = true
+
+[lints.rust]
+unsafe_code = "deny"
