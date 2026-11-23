@@ -6,6 +6,8 @@ pub enum Error {
     Json(String),
     UnsupportedSchemaVersion { expected: String, found: String },
     InvalidCheckRecord(String),
+    InvalidFixture(String),
+    InvalidTarget(String),
 }
 
 impl fmt::Display for Error {
@@ -22,6 +24,8 @@ impl fmt::Display for Error {
                 write!(f, "unsupported schema version {found}, expected {expected}")
             }
             Error::InvalidCheckRecord(message) => write!(f, "invalid check record: {message}"),
+            Error::InvalidFixture(message) => write!(f, "invalid fixture: {message}"),
+            Error::InvalidTarget(message) => write!(f, "invalid target: {message}"),
         }
     }
 }
