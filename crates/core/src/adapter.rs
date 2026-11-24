@@ -97,6 +97,22 @@ pub trait ProofAdapter {
     fn unsupported_mutations(&self) -> Vec<(MutationKind, String)> {
         Vec::new()
     }
+
+    fn vk_fingerprint(&self, _vk: &[u8]) -> Result<String, AdapterError> {
+        Err(AdapterError::Unsupported(
+            "this adapter does not define a verifying-key fingerprint".to_owned(),
+        ))
+    }
+
+    fn unconstrained_public_inputs(&self, _vk: &[u8]) -> Result<Vec<usize>, AdapterError> {
+        Err(AdapterError::Unsupported(
+            "this adapter cannot analyse verifying keys for unconstrained inputs".to_owned(),
+        ))
+    }
+
+    fn malleate_proof(&self, _proof: &[u8]) -> Option<Vec<u8>> {
+        None
+    }
 }
 
 pub fn plan_proof_mutations(

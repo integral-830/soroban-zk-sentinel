@@ -2341,6 +2341,7 @@ dependencies = [
  "ark-relations",
  "ark-snark",
  "ark-std 0.6.0",
+ "sha2",
  "soroban-zk-sentinel-core",
 ]
 

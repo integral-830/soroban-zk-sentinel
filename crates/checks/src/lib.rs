@@ -1,11 +1,14 @@
 pub mod campaign;
+pub mod keys;
 pub mod pool;
 pub mod soroban_pool;
 pub mod target;
 
 pub use campaign::{CampaignConfig, CampaignOutput, ValidFixture, run_verifier_campaign};
+pub use keys::{check_verifying_key, query_fingerprint};
 pub use pool::{
-    PoolCheckConfig, PoolTarget, ProofFactory, ProvedNote, Recipient, Withdrawal, run_pool_checks,
+    PoolCheckConfig, PoolTarget, ProofFactory, ProvedNote, Recipient, Withdrawal,
+    run_malleability_check, run_pool_checks,
 };
 pub use soroban_pool::{PoolAbi, SorobanPoolTarget};
 pub use target::{Outcome, SorobanContractTarget, VerifierTarget};

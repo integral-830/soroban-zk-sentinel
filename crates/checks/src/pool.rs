@@ -19,6 +19,7 @@ pub const CHECK_AMOUNT_BINDING: &str = "proof-amount-binding";
 pub const CHECK_FAILED_ATOMICITY: &str = "failed-withdrawal-atomicity";
 pub const CHECK_CHAIN_CONTRACT_BINDING: &str = "chain-contract-binding";
 pub const CHECK_FORCED_PAYOUT_FAILURE: &str = "atomicity-forced-payout-failure";
+pub const CHECK_MALLEABILITY: &str = "proof-malleability-replay";
 
 pub const RULE_POOL_BASELINE_REJECTED: &str = "ZKS-POOL-BASELINE-REJECTED";
 pub const RULE_NULLIFIER_REUSE: &str = "ZKS-NULLIFIER-REUSE";
@@ -29,6 +30,7 @@ pub const RULE_ROOT_UNBOUNDED: &str = "ZKS-ROOT-HISTORY-UNBOUNDED";
 pub const RULE_UNBOUND_RECIPIENT: &str = "ZKS-PROOF-UNBOUND-RECIPIENT";
 pub const RULE_UNBOUND_AMOUNT: &str = "ZKS-PROOF-UNBOUND-AMOUNT";
 pub const RULE_NULLIFIER_BURNED: &str = "ZKS-NULLIFIER-BURNED-BY-FAILURE";
+pub const RULE_MALLEABLE_REPLAY: &str = "ZKS-PROOF-MALLEABLE-REPLAY";
 
 pub const DEFAULT_STALE_PROBE_DEPTH: u32 = 64;
 pub const MAX_STALE_PROBE_DEPTH: u32 = 1024;
@@ -589,4 +591,73 @@ seed,
 ));
     }
     Ok(())
+}
+
+pub fn run_malleability_check(
+    adapter: &dyn ProofAdapter,
+    new_pool: PoolFactory<'_>,
+    factory: &dyn ProofFactory,
+    seed: u64,
+) -> Result<CampaignOutput> {
+    let mut out = CampaignOutput::default();
+
+    let fresh = Scenario::new(new_pool, factory);
+    let (recipient, proved) = fresh.note(1, BASE_AMOUNT)?;
+    let Some(alternate) = adapter.malleate_proof(&proved.proof) else {
+        out.checks.push(CheckRecord::unsupported(
+            CHECK_MALLEABILITY,
+            &["FR-07"],
+            "the adapter defines no proof re-randomisation or malleation transform",
+        )?);
+        return Ok(out);
+    };
+    if alternate == proved.proof {
+        out.checks.push(CheckRecord::skipped(
+            CHECK_MALLEABILITY,
+            &["FR-07"],
+            "the malleation transform returned the original proof",
+        )?);
+        return Ok(out);
+    }
+    fresh.pool.deposit_root(&proved.root);
+    let mut alternate_withdrawal = Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT);
+    alternate_withdrawal.proof = alternate.clone();
+    if !fresh.pool.withdraw(&alternate_withdrawal).is_accepted() {
+        out.checks.push(CheckRecord::skipped(
+            CHECK_MALLEABILITY,
+            &["FR-07"],
+            "the alternate proof was not accepted by a fresh pool, so replay with it is not possible",
+        )?);
+        return Ok(out);
+    }
+
+    out.checks
+        .push(CheckRecord::executed(CHECK_MALLEABILITY, &["FR-07"]));
+    let s = Scenario::new(new_pool, factory);
+    let (recipient, proved) = s.note(1, BASE_AMOUNT)?;
+    s.pool.deposit_root(&proved.root);
+    let original = Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT);
+    let first = s.pool.withdraw(&original);
+    let mut replay = original.clone();
+    replay.proof = alternate;
+    let second = s.pool.withdraw(&replay);
+    if first.is_accepted() && second.is_accepted() {
+        out.findings.push(violation(
+            RULE_MALLEABLE_REPLAY,
+            VulnClass::MalleableProof,
+            Severity::Critical,
+            (
+                "A re-randomised proof bypassed replay protection",
+                "After a withdrawal, an alternate valid encoding of the same proof was accepted for the same note. Replay protection that depends on proof bytes instead of the nullifier is bypassed by proof malleability.",
+                "Enforce uniqueness through the nullifier, never through a hash or identity of the proof bytes.",
+            ),
+            format!(
+                "original proof {}\naccepted alternate proof {}",
+                hex(&proved.proof),
+                hex(&replay.proof)
+            ),
+            seed,
+        ));
+    }
+    Ok(out)
 }

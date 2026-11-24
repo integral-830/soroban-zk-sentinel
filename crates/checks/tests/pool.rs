@@ -28,6 +28,7 @@ struct Flaws {
     ignore_recipient: bool,
     ignore_amount: bool,
     burn_on_failure: bool,
+    dedupe_by_proof: bool,
     reject_all: bool,
     hook: Hook,
 }
@@ -121,6 +122,11 @@ impl FakePool {
         if f.reject_all {
             return Outcome::RejectedFalse;
         }
+        let key = if f.dedupe_by_proof {
+            w.proof.clone()
+        } else {
+            w.nullifier.clone()
+        };
         let mut st = self.state.borrow_mut();
         if f.burn_on_failure {
             st.spent.insert(w.nullifier.clone());
@@ -131,7 +137,7 @@ impl FakePool {
         if !f.alias_ok && w.nullifier.as_slice() >= FR_MODULUS_BE.as_slice() {
             return Outcome::ContractError(3);
         }
-        if !f.allow_reuse && st.spent.contains(&w.nullifier) && !f.burn_on_failure {
+        if !f.allow_reuse && st.spent.contains(&key) && !f.burn_on_failure {
             return Outcome::ContractError(2);
         }
         let Some((root, nullifier, rscalar, amount)) = decode(&w.proof) else {
@@ -146,10 +152,10 @@ impl FakePool {
             return Outcome::RejectedFalse;
         }
         if fail_payout {
-            st.spent.insert(w.nullifier.clone());
+            st.spent.insert(key.clone());
             return Outcome::ContractError(9);
         }
-        st.spent.insert(w.nullifier.clone());
+        st.spent.insert(key);
         *st.balances.entry(w.recipient).or_insert(0) += w.amount;
         Outcome::Accepted
     }
@@ -530,4 +536,109 @@ fn soroban_pool_target_rejects_invalid_function_names() {
     };
     let result = SorobanPoolTarget::new(env, verifier, admin, abi, Box::new(|_, _| [0u8; 32]));
     assert!(matches!(result, Err(Error::InvalidTarget(_))));
+}
+
+struct FakeAdapter {
+    mode: Malleation,
+}
+
+#[derive(Clone, Copy)]
+enum Malleation {
+    Valid,
+    Broken,
+}
+
+impl ProofAdapter for FakeAdapter {
+    fn backend(&self) -> Backend {
+        Backend::Groth16Bn254
+    }
+    fn proof_layout(&self) -> Vec<ProofElement> {
+        Vec::new()
+    }
+    fn validate_proof_encoding(&self, _: &[u8]) -> std::result::Result<(), AdapterError> {
+        Ok(())
+    }
+    fn point_variants(
+        &self,
+        _: ElementKind,
+        _: &[u8],
+        _: &mut SplitMix64,
+    ) -> Vec<(MutationKind, Vec<u8>)> {
+        Vec::new()
+    }
+    fn infinity_encoding(&self, _: ElementKind) -> Option<Vec<u8>> {
+        None
+    }
+    fn scalar_modulus_be(&self) -> Option<[u8; 32]> {
+        Some(FR_MODULUS_BE)
+    }
+    fn public_input_size(&self) -> usize {
+        32
+    }
+    fn malleate_proof(&self, proof: &[u8]) -> Option<Vec<u8>> {
+        let mut out = proof.to_vec();
+        out[200] ^= 0x55;
+        out[255] = checksum(&out[..255]);
+        if matches!(self.mode, Malleation::Broken) {
+            out[255] ^= 0x01;
+        }
+        Some(out)
+    }
+}
+
+fn malleability(
+    flaws: Flaws,
+    adapter: &dyn ProofAdapter,
+) -> soroban_zk_sentinel_checks::CampaignOutput {
+    let make = move || FakePool::boxed(flaws);
+    run_malleability_check(adapter, &make, &FakeFactory, 1).unwrap()
+}
+
+#[test]
+fn malleability_replay_is_detected_only_when_uniqueness_depends_on_proof_bytes() {
+    let adapter = FakeAdapter {
+        mode: Malleation::Valid,
+    };
+    let clean = malleability(Flaws::default(), &adapter);
+    assert!(clean.findings.is_empty());
+    assert_eq!(status(&clean, CHECK_MALLEABILITY), CheckStatus::Executed);
+    let flawed = malleability(
+        Flaws {
+            dedupe_by_proof: true,
+            ..Flaws::default()
+        },
+        &adapter,
+    );
+    assert_eq!(rules(&flawed), vec![RULE_MALLEABLE_REPLAY]);
+    assert_eq!(
+        flawed.findings[0].vulnerability_class.as_deref(),
+        Some("malleable_proof")
+    );
+}
+
+#[test]
+fn malleability_is_unsupported_or_skipped_when_it_cannot_be_exercised() {
+    let unsupported = malleability(Flaws::default(), &NoModulus);
+    assert_eq!(
+        status(&unsupported, CHECK_MALLEABILITY),
+        CheckStatus::Unsupported
+    );
+    let broken = malleability(
+        Flaws::default(),
+        &FakeAdapter {
+            mode: Malleation::Broken,
+        },
+    );
+    assert_eq!(status(&broken, CHECK_MALLEABILITY), CheckStatus::Skipped);
+    assert!(broken.findings.is_empty());
+}
+
+#[test]
+fn the_reference_pool_resists_real_groth16_proof_malleability() {
+    let setup = ToyWithdrawSetup::new(1).unwrap();
+    let make = || reference_pool(&setup);
+    let factory = ToyFactory(ToyWithdrawSetup::new(1).unwrap());
+    let out = run_malleability_check(&Groth16Bn254Adapter, &make, &factory, 1).unwrap();
+    assert!(out.findings.is_empty());
+    assert_eq!(status(&out, CHECK_MALLEABILITY), CheckStatus::Executed);
 }

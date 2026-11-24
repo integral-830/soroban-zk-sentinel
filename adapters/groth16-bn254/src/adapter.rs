@@ -1,6 +1,7 @@
 use ark_bn254::{Fq, Fq2};
 use ark_ec::AffineRepr;
 use ark_ff::PrimeField;
+use sha2::{Digest, Sha256};
 use soroban_zk_sentinel_core::Backend;
 use soroban_zk_sentinel_core::adapter::{
     AdapterError, ElementKind, MutationKind, ProofAdapter, ProofElement,
@@ -11,7 +12,9 @@ use crate::encoding::{
     FP_LEN, G1_LEN, G2_LEN, encode_fq, encode_fq2_pub, fq_modulus_be, fr_modulus_be,
     g2_coordinates, g2_from_unchecked, g2_point_from_x, parse_g1, parse_g2,
 };
-use crate::proof::{PROOF_LEN, ParsedProof};
+use crate::proof::{PROOF_LEN, ParsedProof, ParsedVk, malleate_negate_ab};
+
+pub const VK_FINGERPRINT_TAG: &[u8] = b"zk-sentinel/groth16-bn254/vk/v1";
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Groth16Bn254Adapter;
@@ -161,5 +164,22 @@ impl ProofAdapter for Groth16Bn254Adapter {
 
     fn public_input_size(&self) -> usize {
         32
+    }
+
+    fn vk_fingerprint(&self, vk: &[u8]) -> Result<String, AdapterError> {
+        let canonical = ParsedVk::parse(vk)?.to_bytes();
+        let mut hasher = Sha256::new();
+        hasher.update(VK_FINGERPRINT_TAG);
+        hasher.update(&canonical);
+        let digest = hasher.finalize();
+        Ok(digest.iter().map(|b| format!("{b:02x}")).collect())
+    }
+
+    fn unconstrained_public_inputs(&self, vk: &[u8]) -> Result<Vec<usize>, AdapterError> {
+        Ok(ParsedVk::parse(vk)?.unconstrained_inputs())
+    }
+
+    fn malleate_proof(&self, proof: &[u8]) -> Option<Vec<u8>> {
+        malleate_negate_ab(proof).ok()
     }
 }
