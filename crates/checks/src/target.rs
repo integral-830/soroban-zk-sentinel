@@ -27,8 +27,26 @@ impl Outcome {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Resources {
+    pub cpu_instructions: u64,
+    pub memory_bytes: u64,
+    pub read_entries: u32,
+    pub write_entries: u32,
+    pub read_bytes: u32,
+    pub write_bytes: u32,
+}
+
 pub trait VerifierTarget {
     fn verify(&self, proof: &[u8], public_inputs: &[Vec<u8>]) -> Outcome;
+
+    fn verify_measured(
+        &self,
+        proof: &[u8],
+        public_inputs: &[Vec<u8>],
+    ) -> (Outcome, Option<Resources>) {
+        (self.verify(proof, public_inputs), None)
+    }
 }
 
 pub fn classify_error(error: &soroban_sdk::Error) -> Outcome {
@@ -73,6 +91,12 @@ impl SorobanContractTarget {
         &self.env
     }
 
+    pub fn invoke_measured(&self, args: soroban_sdk::Vec<Val>) -> (Outcome, Option<Resources>) {
+        let outcome = self.invoke(args);
+        let resources = last_resources(&self.env);
+        (outcome, resources)
+    }
+
     pub fn invoke(&self, args: soroban_sdk::Vec<Val>) -> Outcome {
         let env = &self.env;
         env.cost_estimate().budget().reset_unlimited();
@@ -87,6 +111,23 @@ impl SorobanContractTarget {
             Err(Err(_)) => Outcome::Panicked("invocation aborted".to_owned()),
         }
     }
+}
+
+fn last_resources(env: &Env) -> Option<Resources> {
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        env.cost_estimate().resources()
+    }))
+    .ok()?;
+    Some(Resources {
+        cpu_instructions: u64::try_from(result.instructions).ok()?,
+        memory_bytes: u64::try_from(result.mem_bytes).ok()?,
+        read_entries: result
+            .disk_read_entries
+            .saturating_add(result.memory_read_entries),
+        write_entries: result.write_entries,
+        read_bytes: result.disk_read_bytes,
+        write_bytes: result.write_bytes,
+    })
 }
 
 fn first_error_topic(text: &str) -> Option<String> {
@@ -117,18 +158,31 @@ fn refine_abort(env: &Env, outcome: Outcome) -> Outcome {
     }
 }
 
-impl VerifierTarget for SorobanContractTarget {
-    fn verify(&self, proof: &[u8], public_inputs: &[Vec<u8>]) -> Outcome {
+impl SorobanContractTarget {
+    fn verify_args(&self, proof: &[u8], public_inputs: &[Vec<u8>]) -> soroban_sdk::Vec<Val> {
         let env = &self.env;
         let mut inputs = soroban_sdk::Vec::<Bytes>::new(env);
         for input in public_inputs {
             inputs.push_back(Bytes::from_slice(env, input));
         }
-        let args = soroban_sdk::vec![
+        soroban_sdk::vec![
             env,
             Bytes::from_slice(env, proof).into_val(env),
             inputs.into_val(env)
-        ];
-        self.invoke(args)
+        ]
+    }
+}
+
+impl VerifierTarget for SorobanContractTarget {
+    fn verify(&self, proof: &[u8], public_inputs: &[Vec<u8>]) -> Outcome {
+        self.invoke(self.verify_args(proof, public_inputs))
+    }
+
+    fn verify_measured(
+        &self,
+        proof: &[u8],
+        public_inputs: &[Vec<u8>],
+    ) -> (Outcome, Option<Resources>) {
+        self.invoke_measured(self.verify_args(proof, public_inputs))
     }
 }

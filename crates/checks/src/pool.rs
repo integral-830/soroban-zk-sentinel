@@ -7,7 +7,7 @@ use soroban_zk_sentinel_core::{
 };
 
 use crate::campaign::{CampaignOutput, hex};
-use crate::target::Outcome;
+use crate::target::{Outcome, Resources};
 
 pub const CHECK_POOL_BASELINE: &str = "pool-valid-withdrawal-baseline";
 pub const CHECK_NULLIFIER_SINGLE_USE: &str = "nullifier-single-use";
@@ -60,6 +60,9 @@ pub trait PoolTarget {
     fn balance(&self, recipient: u32) -> Option<i128>;
     fn withdraw_with_payout_failure(&self, _withdrawal: &Withdrawal) -> Option<Outcome> {
         None
+    }
+    fn withdraw_measured(&self, withdrawal: &Withdrawal) -> (Outcome, Option<Resources>) {
+        (self.withdraw(withdrawal), None)
     }
 }
 

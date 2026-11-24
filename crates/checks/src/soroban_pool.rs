@@ -5,7 +5,7 @@ use soroban_sdk::{Address, Bytes, Env, IntoVal, Symbol, TryFromVal, Val};
 use soroban_zk_sentinel_core::Result;
 
 use crate::pool::{PoolTarget, Recipient, Withdrawal};
-use crate::target::{Outcome, SorobanContractTarget};
+use crate::target::{Outcome, Resources, SorobanContractTarget};
 
 #[derive(Debug, Clone)]
 pub struct PoolAbi {
@@ -108,6 +108,10 @@ impl PoolTarget for SorobanPoolTarget {
     }
 
     fn withdraw(&self, withdrawal: &Withdrawal) -> Outcome {
+        self.withdraw_measured(withdrawal).0
+    }
+
+    fn withdraw_measured(&self, withdrawal: &Withdrawal) -> (Outcome, Option<Resources>) {
         let env = &self.env;
         let args = soroban_sdk::vec![
             env,
@@ -117,7 +121,7 @@ impl PoolTarget for SorobanPoolTarget {
             self.address(withdrawal.recipient).into_val(env),
             withdrawal.amount.into_val(env)
         ];
-        self.withdraw.invoke(args)
+        self.withdraw.invoke_measured(args)
     }
 
     fn is_spent(&self, nullifier: &[u8]) -> Option<bool> {
