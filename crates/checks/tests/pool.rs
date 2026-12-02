@@ -29,6 +29,8 @@ struct Flaws {
     ignore_amount: bool,
     burn_on_failure: bool,
     dedupe_by_proof: bool,
+    ignore_verification: bool,
+    allow_nonpositive: bool,
     reject_all: bool,
     hook: Hook,
 }
@@ -140,7 +142,20 @@ impl FakePool {
         if !f.allow_reuse && st.spent.contains(&key) && !f.burn_on_failure {
             return Outcome::ContractError(2);
         }
-        let Some((root, nullifier, rscalar, amount)) = decode(&w.proof) else {
+        if w.amount <= 0 && !f.allow_nonpositive {
+            return Outcome::ContractError(5);
+        }
+        let decoded = decode(&w.proof);
+        let Some((root, nullifier, rscalar, amount)) = decoded.or_else(|| {
+            f.ignore_verification.then(|| {
+                (
+                    w.root.clone(),
+                    reduce(&w.nullifier),
+                    scalar_of(w.recipient).to_vec(),
+                    w.amount,
+                )
+            })
+        }) else {
             return Outcome::RejectedFalse;
         };
         let reduced = reduce(&w.nullifier);
@@ -388,7 +403,7 @@ fn a_pool_that_rejects_everything_only_yields_the_baseline_finding() {
         .iter()
         .filter(|c| c.status == CheckStatus::Skipped)
         .count();
-    assert_eq!(skipped, 7);
+    assert_eq!(skipped, 9);
 }
 
 struct NoModulus;
@@ -641,4 +656,75 @@ fn the_reference_pool_resists_real_groth16_proof_malleability() {
     let out = run_malleability_check(&Groth16Bn254Adapter, &make, &factory, 1).unwrap();
     assert!(out.findings.is_empty());
     assert_eq!(status(&out, CHECK_MALLEABILITY), CheckStatus::Executed);
+}
+
+#[test]
+fn a_pool_that_ignores_the_verifier_is_caught_by_the_invalid_proof_check() {
+    let out = run(
+        Flaws {
+            ignore_verification: true,
+            ..Flaws::default()
+        },
+        PoolCheckConfig::new(1),
+    );
+    assert!(
+        rules(&out).contains(&RULE_POOL_INVALID_PROOF),
+        "{:?}",
+        rules(&out)
+    );
+    let finding = out
+        .findings
+        .iter()
+        .find(|f| f.rule_id == RULE_POOL_INVALID_PROOF)
+        .unwrap();
+    assert_eq!(finding.severity, Severity::Critical);
+    assert!(finding.evidence.as_deref().unwrap().contains("empty proof"));
+}
+
+#[test]
+fn non_positive_amounts_are_detected_and_a_correct_pool_rejects_them() {
+    let out = run(
+        Flaws {
+            allow_nonpositive: true,
+            ..Flaws::default()
+        },
+        PoolCheckConfig::new(1),
+    );
+    assert_eq!(rules(&out), vec![RULE_NONPOSITIVE_AMOUNT]);
+    assert_eq!(
+        out.findings[0].vulnerability_class.as_deref(),
+        Some("public_input_range")
+    );
+    assert!(
+        run(Flaws::default(), PoolCheckConfig::new(1))
+            .findings
+            .is_empty()
+    );
+}
+
+struct NoZeroProofs;
+
+impl ProofFactory for NoZeroProofs {
+    fn prove(&self, note: u64, recipient: &Recipient, amount: i128) -> Result<ProvedNote> {
+        if amount <= 0 {
+            return Err(Error::InvalidFixture("positive amounts only".to_owned()));
+        }
+        FakeFactory.prove(note, recipient, amount)
+    }
+}
+
+#[test]
+fn the_amount_check_is_unsupported_when_the_factory_cannot_prove_such_amounts() {
+    let make = || FakePool::boxed(Flaws::default());
+    let out = run_pool_checks(
+        &Groth16Bn254Adapter,
+        &make,
+        &NoZeroProofs,
+        &PoolCheckConfig::new(1),
+    )
+    .unwrap();
+    assert_eq!(
+        status(&out, CHECK_NONPOSITIVE_AMOUNT),
+        CheckStatus::Unsupported
+    );
 }

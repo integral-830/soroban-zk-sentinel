@@ -20,6 +20,8 @@ pub const CHECK_FAILED_ATOMICITY: &str = "failed-withdrawal-atomicity";
 pub const CHECK_CHAIN_CONTRACT_BINDING: &str = "chain-contract-binding";
 pub const CHECK_FORCED_PAYOUT_FAILURE: &str = "atomicity-forced-payout-failure";
 pub const CHECK_MALLEABILITY: &str = "proof-malleability-replay";
+pub const CHECK_INVALID_PROOF: &str = "pool-rejects-invalid-proof";
+pub const CHECK_NONPOSITIVE_AMOUNT: &str = "non-positive-amount-rejected";
 
 pub const RULE_POOL_BASELINE_REJECTED: &str = "ZKS-POOL-BASELINE-REJECTED";
 pub const RULE_NULLIFIER_REUSE: &str = "ZKS-NULLIFIER-REUSE";
@@ -31,6 +33,8 @@ pub const RULE_UNBOUND_RECIPIENT: &str = "ZKS-PROOF-UNBOUND-RECIPIENT";
 pub const RULE_UNBOUND_AMOUNT: &str = "ZKS-PROOF-UNBOUND-AMOUNT";
 pub const RULE_NULLIFIER_BURNED: &str = "ZKS-NULLIFIER-BURNED-BY-FAILURE";
 pub const RULE_MALLEABLE_REPLAY: &str = "ZKS-PROOF-MALLEABLE-REPLAY";
+pub const RULE_POOL_INVALID_PROOF: &str = "ZKS-POOL-INVALID-PROOF-ACCEPTED";
+pub const RULE_NONPOSITIVE_AMOUNT: &str = "ZKS-AMOUNT-NONPOSITIVE-ACCEPTED";
 
 pub const DEFAULT_STALE_PROBE_DEPTH: u32 = 64;
 pub const MAX_STALE_PROBE_DEPTH: u32 = 1024;
@@ -224,6 +228,8 @@ pub fn run_pool_checks(
             (CHECK_RECIPIENT_BINDING, "FR-16"),
             (CHECK_AMOUNT_BINDING, "FR-16"),
             (CHECK_FAILED_ATOMICITY, "FR-11"),
+            (CHECK_INVALID_PROOF, "FR-05"),
+            (CHECK_NONPOSITIVE_AMOUNT, "FR-06"),
         ] {
             out.checks
                 .push(CheckRecord::skipped(id, &[fr], reason.clone())?);
@@ -237,6 +243,8 @@ pub fn run_pool_checks(
     stale_root(&mut out, new_pool, factory, config)?;
     binding(&mut out, new_pool, factory, seed)?;
     failed_atomicity(&mut out, new_pool, factory, seed)?;
+    invalid_proof(&mut out, new_pool, factory, seed)?;
+    nonpositive_amount(&mut out, new_pool, factory, seed)?;
 
     out.checks.push(CheckRecord::unsupported(
         CHECK_CHAIN_CONTRACT_BINDING,
@@ -663,4 +671,109 @@ pub fn run_malleability_check(
         ));
     }
     Ok(out)
+}
+
+fn invalid_proof(
+    out: &mut CampaignOutput,
+    new_pool: PoolFactory<'_>,
+    factory: &dyn ProofFactory,
+    seed: u64,
+) -> Result<()> {
+    out.checks
+        .push(CheckRecord::executed(CHECK_INVALID_PROOF, &["FR-05"]));
+    let mut accepted: Vec<String> = Vec::new();
+    for variant in [
+        "last byte flipped",
+        "all zero bytes",
+        "empty proof",
+        "truncated by one byte",
+    ] {
+        let s = Scenario::new(new_pool, factory);
+        let (recipient, proved) = s.note(1, BASE_AMOUNT)?;
+        s.pool.deposit_root(&proved.root);
+        let mut w = Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT);
+        match variant {
+            "last byte flipped" => {
+                if let Some(last) = w.proof.last_mut() {
+                    *last ^= 0x01;
+                }
+            }
+            "all zero bytes" => w.proof.fill(0),
+            "empty proof" => w.proof.clear(),
+            _ => {
+                w.proof.pop();
+            }
+        }
+        if s.pool.withdraw(&w).is_accepted() {
+            accepted.push(variant.to_owned());
+        }
+    }
+    if !accepted.is_empty() {
+        out.findings.push(violation(
+            RULE_POOL_INVALID_PROOF,
+            VulnClass::UnboundProof,
+            Severity::Critical,
+            (
+                "The pool accepted an invalid proof",
+                "A withdrawal with a corrupted proof was accepted, so the proof is not enforced. This usually means the verification result is ignored or the verifier is not called.",
+                "Call the verifier and return an error unless it returns true.",
+            ),
+            format!("accepted variants: {}", accepted.join(", ")),
+            seed,
+        ));
+    }
+    Ok(())
+}
+
+fn nonpositive_amount(
+    out: &mut CampaignOutput,
+    new_pool: PoolFactory<'_>,
+    factory: &dyn ProofFactory,
+    seed: u64,
+) -> Result<()> {
+    let mut accepted: Vec<String> = Vec::new();
+    let mut tried = 0usize;
+    for amount in [0i128, -1] {
+        let s = Scenario::new(new_pool, factory);
+        let recipient = s.pool.recipient(1);
+        let Ok(proved) = factory.prove(NOTE, &recipient, amount) else {
+            continue;
+        };
+        tried += 1;
+        s.pool.deposit_root(&proved.root);
+        let before = s.pool.balance(recipient.id);
+        let outcome = s
+            .pool
+            .withdraw(&Scenario::withdrawal(&proved, recipient.id, amount));
+        if outcome.is_accepted() {
+            accepted.push(format!(
+                "amount {amount} accepted (balance before {before:?})"
+            ));
+        }
+    }
+    if tried == 0 {
+        out.checks.push(CheckRecord::unsupported(
+            CHECK_NONPOSITIVE_AMOUNT,
+            &["FR-06"],
+            "the proof factory cannot produce proofs for zero or negative amounts",
+        )?);
+        return Ok(());
+    }
+    out.checks
+        .push(CheckRecord::executed(CHECK_NONPOSITIVE_AMOUNT, &["FR-06"]));
+    if !accepted.is_empty() {
+        out.findings.push(violation(
+            RULE_NONPOSITIVE_AMOUNT,
+            VulnClass::PublicInputRange,
+            Severity::High,
+            (
+                "A withdrawal with a zero or negative amount was accepted",
+                "The pool accepted a non-positive amount. A negative amount can reduce a balance instead of paying out, and a zero amount can be used to burn nullifiers or spam state.",
+                "Require the amount to be strictly positive before verifying or recording anything.",
+            ),
+            accepted.join("\n"),
+            seed,
+        ));
+    }
+    Ok(())
 }
