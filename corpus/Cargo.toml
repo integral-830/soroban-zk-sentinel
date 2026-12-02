@@ -1,0 +1,20 @@
+[package]
+name = "soroban-zk-sentinel-corpus"
+description = "Synthetic corpus of flawed ZK verifier and pool contracts for Soroban ZK Sentinel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+soroban-zk-sentinel-core = { path = "../crates/core" }
+soroban-zk-sentinel-checks = { path = "../crates/checks" }
+soroban-zk-sentinel-lint = { path = "../crates/lint" }
+soroban-zk-sentinel-groth16-bn254 = { path = "../adapters/groth16-bn254", features = ["prover"] }
+soroban-zk-sentinel-reference = { path = "../reference" }
+soroban-sdk = { workspace = true, features = ["testutils"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints.rust]
+unsafe_code = "deny"

@@ -158,3 +158,9 @@ pub(crate) fn g2_point_from_x(x: Fq2, greatest: bool) -> Option<G2Affine> {
 pub(crate) fn encode_fq2_pub(value: &Fq2) -> [u8; 2 * FP_LEN] {
     encode_fq2(value)
 }
+
+pub type Scalar = Fr;
+
+pub fn scalar_from_u64(value: u64) -> Fr {
+    Fr::from(value)
+}

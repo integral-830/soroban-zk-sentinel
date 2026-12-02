@@ -14,8 +14,34 @@ pub const INPUT_NULLIFIER: usize = 1;
 pub const INPUT_RECIPIENT: usize = 2;
 pub const INPUT_AMOUNT: usize = 3;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CircuitShape {
+    Full,
+    NoAmount,
+    NoAction,
+}
+
+impl CircuitShape {
+    pub fn public_input_count(self) -> usize {
+        match self {
+            CircuitShape::Full => 4,
+            CircuitShape::NoAmount => 3,
+            CircuitShape::NoAction => 2,
+        }
+    }
+
+    fn has_recipient(self) -> bool {
+        !matches!(self, CircuitShape::NoAction)
+    }
+
+    fn has_amount(self) -> bool {
+        matches!(self, CircuitShape::Full)
+    }
+}
+
 #[derive(Clone)]
 struct ToyWithdraw {
+    shape: CircuitShape,
     secret: Option<Fr>,
     recipient: Option<Fr>,
     amount: Option<Fr>,
@@ -30,19 +56,32 @@ impl ConstraintSynthesizer<Fr> for ToyWithdraw {
         let secret = self.secret;
         let root = cs.new_input_variable(|| missing(secret.map(|s| s * s * s)))?;
         let nullifier = cs.new_input_variable(|| missing(secret.map(|s| s * s)))?;
-        let recipient = cs.new_input_variable(|| missing(self.recipient))?;
-        let amount = cs.new_input_variable(|| missing(self.amount))?;
+        let recipient = if self.shape.has_recipient() {
+            Some(cs.new_input_variable(|| missing(self.recipient))?)
+        } else {
+            None
+        };
+        let amount = if self.shape.has_amount() {
+            Some(cs.new_input_variable(|| missing(self.amount))?)
+        } else {
+            None
+        };
         let s = cs.new_witness_variable(|| missing(secret))?;
-        let recipient_sq = cs.new_witness_variable(|| missing(self.recipient.map(|r| r * r)))?;
         cs.enforce_r1cs_constraint(|| lc!() + s, || lc!() + s, || lc!() + nullifier)?;
         cs.enforce_r1cs_constraint(|| lc!() + nullifier, || lc!() + s, || lc!() + root)?;
-        cs.enforce_r1cs_constraint(
-            || lc!() + recipient,
-            || lc!() + recipient,
-            || lc!() + recipient_sq,
-        )?;
-        let amount_sq = cs.new_witness_variable(|| missing(self.amount.map(|a| a * a)))?;
-        cs.enforce_r1cs_constraint(|| lc!() + amount, || lc!() + amount, || lc!() + amount_sq)?;
+        if let Some(recipient) = recipient {
+            let recipient_sq =
+                cs.new_witness_variable(|| missing(self.recipient.map(|r| r * r)))?;
+            cs.enforce_r1cs_constraint(
+                || lc!() + recipient,
+                || lc!() + recipient,
+                || lc!() + recipient_sq,
+            )?;
+        }
+        if let Some(amount) = amount {
+            let amount_sq = cs.new_witness_variable(|| missing(self.amount.map(|a| a * a)))?;
+            cs.enforce_r1cs_constraint(|| lc!() + amount, || lc!() + amount, || lc!() + amount_sq)?;
+        }
         Ok(())
     }
 }
@@ -55,12 +94,18 @@ pub struct ToyProof {
 pub struct ToyWithdrawSetup {
     proving_key: ProvingKey<Bn254>,
     pub vk_bytes: Vec<u8>,
+    pub shape: CircuitShape,
 }
 
 impl ToyWithdrawSetup {
     pub fn new(seed: u64) -> Result<Self, AdapterError> {
+        Self::with_shape(seed, CircuitShape::Full)
+    }
+
+    pub fn with_shape(seed: u64, shape: CircuitShape) -> Result<Self, AdapterError> {
         let mut rng = StdRng::seed_from_u64(seed);
         let blank = ToyWithdraw {
+            shape,
             secret: None,
             recipient: None,
             amount: None,
@@ -77,6 +122,7 @@ impl ToyWithdrawSetup {
         Ok(ToyWithdrawSetup {
             proving_key,
             vk_bytes: parsed.to_bytes(),
+            shape,
         })
     }
 
@@ -92,6 +138,7 @@ impl ToyWithdrawSetup {
         let amount_fr = parse_fr_canonical(&amount)?;
         let mut rng = StdRng::seed_from_u64(rng_seed);
         let circuit = ToyWithdraw {
+            shape: self.shape,
             secret: Some(secret),
             recipient: Some(recipient_fr),
             amount: Some(amount_fr),
@@ -103,14 +150,19 @@ impl ToyWithdrawSetup {
             b: proof.b,
             c: proof.c,
         };
+        let mut public_inputs = vec![
+            encode_fr(&(secret * secret * secret)),
+            encode_fr(&(secret * secret)),
+        ];
+        if self.shape.has_recipient() {
+            public_inputs.push(recipient);
+        }
+        if self.shape.has_amount() {
+            public_inputs.push(amount);
+        }
         Ok(ToyProof {
             proof: parsed.to_bytes(),
-            public_inputs: vec![
-                encode_fr(&(secret * secret * secret)),
-                encode_fr(&(secret * secret)),
-                recipient,
-                amount,
-            ],
+            public_inputs,
         })
     }
 }

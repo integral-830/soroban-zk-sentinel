@@ -1,0 +1,230 @@
+{
+  "schema_version": "1",
+  "cases": [
+    {
+      "id": "ZKS-C001",
+      "slug": "verifier_accepts_all",
+      "title": "Verifier returns true without checking the pairing",
+      "category": "malleable_proof",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "verify returns Ok(true) before parsing or pairing, for example a leftover debug shortcut.",
+      "impact": "Anyone can withdraw from any pool that trusts this verifier.",
+      "preconditions": "The pool calls this verifier and relies on its answer.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_accept_all",
+      "vulnerable_behavior": "Garbage proof bytes with arbitrary inputs verify.",
+      "fixed_behavior": "Only a proof that satisfies the pairing equation verifies.",
+      "detecting_rules": [
+        "ZKS-PROOF-MUTATION-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_accept_all",
+        "kit_detects_accept_all"
+      ],
+      "limitations": "Synthetic flaw; real verifiers rarely fail this plainly.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C002",
+      "slug": "verifier_ignores_public_inputs",
+      "title": "Verifier ignores the public inputs it is given",
+      "category": "unused_public_input",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The verifier commits only to the proof bytes and never reads the public inputs.",
+      "impact": "A proof made for one root, nullifier, recipient and amount is accepted for any others.",
+      "preconditions": "The statement relies on the verifier to bind the public inputs.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_ignores_inputs",
+      "vulnerable_behavior": "A valid proof is accepted with altered, extra or missing public inputs.",
+      "fixed_behavior": "The commitment covers the proof and every public input.",
+      "detecting_rules": [
+        "ZKS-INPUT-MUTATION-ACCEPTED",
+        "ZKS-LINT-UNUSED-PUBLIC-INPUT"
+      ],
+      "tests": [
+        "exploit_ignores_inputs",
+        "kit_detects_ignores_inputs"
+      ],
+      "limitations": "A hash commitment stands in for a pairing check so the flaw is reproducible without a second circuit; the lint finding comes from the separate source files.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/commit_verifier_vulnerable.rs, corpus/src/commit_verifier_fixed.rs"
+    },
+    {
+      "id": "ZKS-C003",
+      "slug": "noncanonical_public_input_accepted",
+      "title": "Verifier accepts non-canonical public inputs",
+      "category": "public_input_range",
+      "severity": "high",
+      "confidence": "high",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The canonical range check (input < scalar modulus) was removed, so x and x + r are the same field element.",
+      "impact": "Alternate encodings of a valid input verify, which defeats any uniqueness check keyed on the raw bytes.",
+      "preconditions": "A consumer uses the raw input bytes as an identifier.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_noncanonical",
+      "vulnerable_behavior": "A valid proof is accepted when an input is replaced by its alias x + r.",
+      "fixed_behavior": "Inputs at or above the modulus are rejected.",
+      "detecting_rules": [
+        "ZKS-INPUT-NONCANONICAL-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_noncanonical",
+        "kit_detects_noncanonical"
+      ],
+      "limitations": "Depends on the host reducing inputs modulo r, which the test confirms.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C004",
+      "slug": "trailing_proof_bytes_ignored",
+      "title": "Verifier ignores bytes after the proof",
+      "category": "malleable_proof",
+      "severity": "medium",
+      "confidence": "high",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The length check uses >= instead of ==, so any suffix is accepted.",
+      "impact": "Infinitely many distinct byte strings verify for one proof, which defeats replay protection keyed on the proof bytes.",
+      "preconditions": "A consumer deduplicates by proof bytes or hash.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_trailing_bytes",
+      "vulnerable_behavior": "A valid proof with trailing bytes appended verifies.",
+      "fixed_behavior": "Only exactly 256 bytes verify.",
+      "detecting_rules": [
+        "ZKS-PROOF-MUTATION-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_trailing_bytes",
+        "kit_detects_trailing_bytes"
+      ],
+      "limitations": "Synthetic length-check flaw.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C005",
+      "slug": "extra_public_inputs_ignored",
+      "title": "Verifier ignores surplus public inputs",
+      "category": "public_input_range",
+      "severity": "medium",
+      "confidence": "high",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The input count check uses >= and only the first n inputs enter the equation.",
+      "impact": "Extra attacker-chosen values pass through unvalidated, which breaks callers that trust the whole vector.",
+      "preconditions": "A caller forwards its own inputs plus extras.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_extra_inputs",
+      "vulnerable_behavior": "A valid proof verifies with an additional public input appended.",
+      "fixed_behavior": "The input count must match exactly.",
+      "detecting_rules": [
+        "ZKS-INPUT-MUTATION-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_extra_inputs",
+        "kit_detects_extra_inputs"
+      ],
+      "limitations": "Synthetic count-check flaw.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C006",
+      "slug": "verifier_panics_on_short_proof",
+      "title": "Verifier panics on a short proof",
+      "category": "malformed_curve_data",
+      "severity": "low",
+      "confidence": "medium",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The code reads the last proof byte with unwrap before checking the length.",
+      "impact": "Malformed input aborts the call with an untyped panic instead of a typed error, which is hard to handle for callers.",
+      "preconditions": "Attacker supplies the proof bytes.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_panics_short_proof",
+      "vulnerable_behavior": "A proof shorter than 256 bytes aborts with a panic.",
+      "fixed_behavior": "A typed BadProofLength error is returned.",
+      "detecting_rules": [
+        "ZKS-VERIFIER-PANIC"
+      ],
+      "tests": [
+        "exploit_panics_short_proof",
+        "kit_detects_panics_short_proof"
+      ],
+      "limitations": "Heuristic finding; impact is limited to a failed call.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C007",
+      "slug": "verifier_panics_on_missing_input",
+      "title": "Verifier panics when a public input is missing",
+      "category": "public_input_range",
+      "severity": "low",
+      "confidence": "medium",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The code indexes the last expected input with unwrap before checking the count.",
+      "impact": "Malformed input aborts the call with an untyped panic.",
+      "preconditions": "Attacker supplies the public inputs.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_panics_missing_input",
+      "vulnerable_behavior": "Fewer inputs than the key expects abort with a panic.",
+      "fixed_behavior": "A typed BadInputCount error is returned.",
+      "detecting_rules": [
+        "ZKS-VERIFIER-PANIC"
+      ],
+      "tests": [
+        "exploit_panics_missing_input",
+        "kit_detects_panics_missing_input"
+      ],
+      "limitations": "Heuristic finding; impact is limited to a failed call.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C008",
+      "slug": "wrong_verifying_key_deployed",
+      "title": "Deployed verifier uses a different verifying key than the circuit",
+      "category": "key_mismatch",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "verifier",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The verifier was deployed with the verifying key of another circuit or setup.",
+      "impact": "Proofs from the intended circuit do not verify, or proofs for another statement are accepted.",
+      "preconditions": "Deployment used the wrong key file.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_verifier -- kit_detects_wrong_vk",
+      "vulnerable_behavior": "The deployed key fingerprint differs from the circuit artifact.",
+      "fixed_behavior": "The deployed fingerprint equals the artifact fingerprint.",
+      "detecting_rules": [
+        "ZKS-VK-MISMATCH"
+      ],
+      "tests": [
+        "exploit_wrong_vk",
+        "kit_detects_wrong_vk"
+      ],
+      "limitations": "Fingerprint is as reported by the contract.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/verifier.rs"
+    }
+  ]
+}

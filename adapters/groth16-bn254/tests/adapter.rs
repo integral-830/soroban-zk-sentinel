@@ -265,3 +265,36 @@ fn verification_rejects_a_wrong_number_of_inputs() {
     short.pop();
     assert!(!native_accepts(&f.setup.vk_bytes, &f.proof.proof, &short));
 }
+
+#[test]
+fn circuit_shapes_produce_the_documented_public_inputs_and_verify() {
+    use soroban_zk_sentinel_groth16_bn254::prover::CircuitShape;
+    for (shape, count) in [
+        (CircuitShape::Full, 4usize),
+        (CircuitShape::NoAmount, 3),
+        (CircuitShape::NoAction, 2),
+    ] {
+        assert_eq!(shape.public_input_count(), count);
+        let setup = ToyWithdrawSetup::with_shape(1, shape).unwrap();
+        let proof = setup
+            .prove(
+                7,
+                encode_fr(&Fr::from(12345u64)),
+                encode_fr(&Fr::from(1000u64)),
+                2,
+            )
+            .unwrap();
+        assert_eq!(proof.public_inputs.len(), count);
+        assert_eq!(
+            ParsedVk::parse(&setup.vk_bytes)
+                .unwrap()
+                .public_input_count(),
+            count
+        );
+        let inputs: Vec<Vec<u8>> = proof.public_inputs.iter().map(|i| i.to_vec()).collect();
+        assert!(
+            native_accepts(&setup.vk_bytes, &proof.proof, &inputs),
+            "{shape:?}"
+        );
+    }
+}
