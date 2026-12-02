@@ -1,0 +1,16 @@
+[package]
+name = "soroban-zk-sentinel-lint"
+description = "ZK-specific static lint rules and verifier-call detection for Soroban contracts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+soroban-zk-sentinel-core = { path = "../core" }
+syn.workspace = true
+proc-macro2.workspace = true
+quote.workspace = true
+
+[lints]
+workspace = true

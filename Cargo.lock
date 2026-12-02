@@ -2346,6 +2346,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "soroban-zk-sentinel-lint"
+version = "0.0.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "soroban-zk-sentinel-core",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "soroban-zk-sentinel-reference"
 version = "0.0.0"
 dependencies = [
