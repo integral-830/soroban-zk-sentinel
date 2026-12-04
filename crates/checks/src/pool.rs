@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use soroban_zk_sentinel_core::adapter::ProofAdapter;
 use soroban_zk_sentinel_core::{
     CheckRecord, Confidence, Error, Finding, FindingClass, Reproduction, Result, Severity,
@@ -512,10 +510,11 @@ fn failed_atomicity(
     factory: &dyn ProofFactory,
     seed: u64,
 ) -> Result<()> {
-    let s = Scenario::new(new_pool, factory);
-    let (recipient, proved) = s.note(1, BASE_AMOUNT)?;
-    s.pool.deposit_root(&proved.root);
-    if s.pool.is_spent(&proved.nullifier).is_none() {
+    let probe = Scenario::new(new_pool, factory);
+    let (probe_recipient, probe_note) = probe.note(1, BASE_AMOUNT)?;
+    probe.pool.deposit_root(&probe_note.root);
+    let _ = probe_recipient;
+    if probe.pool.is_spent(&probe_note.nullifier).is_none() {
         out.checks.push(CheckRecord::unsupported(
             CHECK_FAILED_ATOMICITY,
             &["FR-11"],
@@ -525,49 +524,59 @@ fn failed_atomicity(
     }
     out.checks
         .push(CheckRecord::executed(CHECK_FAILED_ATOMICITY, &["FR-11"]));
-    let mut broken = Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT);
-    if let Some(last) = broken.proof.last_mut() {
-        *last ^= 0x01;
-    }
-    let balance_before = s.pool.balance(recipient.id);
-    let failed = s.pool.withdraw(&broken);
-    let spent_after = s.pool.is_spent(&proved.nullifier);
-    let balance_after = s.pool.balance(recipient.id);
-    let honest = s
-        .pool
-        .withdraw(&Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT));
 
-    let mut evidence: BTreeMap<&str, String> = BTreeMap::new();
-    if failed.is_accepted() {
-        evidence.insert("a", "the tampered proof was accepted".to_owned());
+    let mut evidence: Vec<String> = Vec::new();
+    for variant in ["last byte flipped", "zero-filled proof of the same length"] {
+        let s = Scenario::new(new_pool, factory);
+        let (recipient, proved) = s.note(1, BASE_AMOUNT)?;
+        s.pool.deposit_root(&proved.root);
+        let mut broken = Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT);
+        if variant == "last byte flipped" {
+            if let Some(last) = broken.proof.last_mut() {
+                *last ^= 0x01;
+            }
+        } else {
+            broken.proof.fill(0);
+        }
+        let balance_before = s.pool.balance(recipient.id);
+        let failed = s.pool.withdraw(&broken);
+        if failed.is_accepted() {
+            continue;
+        }
+        let spent_after = s.pool.is_spent(&proved.nullifier);
+        let balance_after = s.pool.balance(recipient.id);
+        let honest = s
+            .pool
+            .withdraw(&Scenario::withdrawal(&proved, recipient.id, BASE_AMOUNT));
+        if spent_after == Some(true) {
+            evidence.push(format!(
+                "{variant}: the nullifier was recorded as spent although the withdrawal did not succeed"
+            ));
+            if !honest.is_accepted() {
+                evidence.push(format!(
+                    "{variant}: the honest withdrawal with the valid proof was then refused"
+                ));
+            }
+        }
+        if balance_before.is_some() && balance_before != balance_after {
+            evidence.push(format!(
+                "{variant}: balances changed although the withdrawal did not succeed"
+            ));
+        }
     }
-    if spent_after == Some(true) && !failed.is_accepted() {
-        evidence.insert(
-            "b",
-            "the nullifier was recorded as spent although the withdrawal with a broken proof did not succeed".to_owned(),
-        );
-    }
-    if balance_before.is_some() && balance_before != balance_after && !failed.is_accepted() {
-        evidence.insert(
-            "c",
-            "balances changed although the withdrawal did not succeed".to_owned(),
-        );
-    }
-    if !honest.is_accepted() && evidence.contains_key("b") {
-        evidence.insert(
-            "d",
-            "the honest withdrawal with the valid proof was then refused".to_owned(),
-        );
-    }
-    if !evidence.is_empty() && !failed.is_accepted() {
+    if !evidence.is_empty() {
         out.findings.push(violation(
-RULE_NULLIFIER_BURNED,
-VulnClass::NonAtomicStateUpdate,
-Severity::Critical,
-("A failed withdrawal changed pool state", "State was changed by a withdrawal that did not complete. An attacker can submit an invalid proof for a victim's public nullifier to burn it and block the real withdrawal.", "Verify the proof first and record the nullifier only on the success path, in the same call that moves the funds."),
-evidence.values().cloned().collect::<Vec<_>>().join("\n"),
-seed,
-));
+            RULE_NULLIFIER_BURNED,
+            VulnClass::NonAtomicStateUpdate,
+            Severity::Critical,
+            (
+                "A failed withdrawal changed pool state",
+                "State was changed by a withdrawal that did not complete. An attacker can submit an invalid proof for a victim's public nullifier to burn it and block the real withdrawal.",
+                "Verify the proof first and record the nullifier only on the success path, in the same call that moves the funds.",
+            ),
+            evidence.join("\n"),
+            seed,
+        ));
     }
     Ok(())
 }

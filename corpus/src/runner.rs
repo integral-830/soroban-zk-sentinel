@@ -1,20 +1,26 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use soroban_sdk::{Bytes, BytesN, Env};
+use soroban_sdk::testutils::Address as _;
+use soroban_sdk::{Address, Bytes, BytesN, Env};
 use soroban_zk_sentinel_checks::{
-    CampaignConfig, CampaignOutput, SorobanContractTarget, ValidFixture, check_verifying_key,
-    query_fingerprint, run_verifier_campaign,
+    CampaignConfig, CampaignOutput, Outcome, PoolAbi, PoolCheckConfig, PoolTarget, Recipient,
+    SorobanContractTarget, SorobanPoolTarget, ValidFixture, Withdrawal, check_verifying_key,
+    query_fingerprint, run_malleability_check, run_pool_checks, run_verifier_campaign,
 };
 use soroban_zk_sentinel_core::{Backend, CheckRecord, Error, Finding, Result};
 use soroban_zk_sentinel_groth16_bn254::Groth16Bn254Adapter;
 use soroban_zk_sentinel_groth16_bn254::encoding::encode_fr;
-use soroban_zk_sentinel_groth16_bn254::prover::ToyWithdrawSetup;
+use soroban_zk_sentinel_groth16_bn254::prover::{CircuitShape, ToyWithdrawSetup};
 use soroban_zk_sentinel_lint::analyze_source;
+use soroban_zk_sentinel_reference::{MAX_ROOTS, recipient_to_scalar};
 
 use crate::commit_verifier_fixed::CommitVerifierFixed;
 use crate::commit_verifier_vulnerable::CommitVerifierVulnerable;
-use crate::verifier::{FlawedVerifier, flaw};
+use crate::factory::ToyProofFactory;
+use crate::payout::Payout;
+use crate::pool::{FlawedPool, flaw as pool_flaw};
+use crate::verifier::{FlawedVerifier, FlawedVerifierClient, flaw};
 
 pub const RUN_SEED: u64 = 1;
 pub const RUN_MAX_MUTATIONS: usize = 300;
@@ -175,8 +181,165 @@ fn commit_case(variant: Variant) -> Result<CaseRun> {
     Ok(run)
 }
 
+pub fn shape_setup(shape: CircuitShape) -> Result<&'static ToyWithdrawSetup> {
+    if shape == CircuitShape::Full {
+        return Ok(&material()?.setup);
+    }
+    static NO_AMOUNT: OnceLock<std::result::Result<ToyWithdrawSetup, String>> = OnceLock::new();
+    static NO_ACTION: OnceLock<std::result::Result<ToyWithdrawSetup, String>> = OnceLock::new();
+    let (cell, seed) = if shape == CircuitShape::NoAmount {
+        (&NO_AMOUNT, 3)
+    } else {
+        (&NO_ACTION, 4)
+    };
+    cell.get_or_init(|| ToyWithdrawSetup::with_shape(seed, shape).map_err(|e| e.to_string()))
+        .as_ref()
+        .map_err(|e| Error::InvalidFixture(e.clone()))
+}
+
+pub struct Deployment {
+    pub env: Env,
+    pub pool: Address,
+    pub admin: Address,
+    pub payout: Address,
+    pub verifier: Address,
+}
+
+pub fn deploy(pool_flaw_code: u32, shape: CircuitShape, verifier_flaw: u32) -> Result<Deployment> {
+    let setup = shape_setup(shape)?;
+    let env = Env::default();
+    env.mock_all_auths();
+    env.cost_estimate().budget().reset_unlimited();
+    let verifier = env.register(
+        FlawedVerifier,
+        (Bytes::from_slice(&env, &setup.vk_bytes), verifier_flaw),
+    );
+    let fingerprint = FlawedVerifierClient::new(&env, &verifier).vk_fingerprint();
+    let payout = env.register(Payout, ());
+    let admin = Address::generate(&env);
+    let pool = env.register(
+        FlawedPool,
+        (
+            admin.clone(),
+            verifier.clone(),
+            fingerprint,
+            payout.clone(),
+            pool_flaw_code,
+            shape.public_input_count() as u32,
+        ),
+    );
+    Ok(Deployment {
+        env,
+        pool,
+        admin,
+        payout,
+        verifier,
+    })
+}
+
+struct Unavailable;
+
+impl PoolTarget for Unavailable {
+    fn recipient(&self, index: u32) -> Recipient {
+        Recipient {
+            id: index,
+            scalar: [0u8; 32],
+        }
+    }
+    fn deposit_root(&self, _: &[u8]) -> Outcome {
+        Outcome::HostError("deployment failed".to_owned())
+    }
+    fn withdraw(&self, _: &Withdrawal) -> Outcome {
+        Outcome::HostError("deployment failed".to_owned())
+    }
+    fn is_spent(&self, _: &[u8]) -> Option<bool> {
+        None
+    }
+    fn balance(&self, _: u32) -> Option<i128> {
+        None
+    }
+}
+
+fn pool_target(
+    pool_flaw_code: u32,
+    shape: CircuitShape,
+    verifier_flaw: u32,
+) -> Result<Box<dyn PoolTarget>> {
+    let d = deploy(pool_flaw_code, shape, verifier_flaw)?;
+    let target = SorobanPoolTarget::new(
+        d.env,
+        d.pool,
+        d.admin,
+        PoolAbi::default(),
+        Box::new(|env, address| recipient_to_scalar(env, address).to_array()),
+    )?
+    .with_payout_hook(d.payout, "set_fail")?;
+    Ok(Box::new(target))
+}
+
+fn pool_case(
+    variant: Variant,
+    pool_flaw_code: u32,
+    shape: CircuitShape,
+    verifier_flaw: u32,
+) -> Result<CaseRun> {
+    let (pool_flaw_code, shape, verifier_flaw) = match variant {
+        Variant::Vulnerable => (pool_flaw_code, shape, verifier_flaw),
+        Variant::Fixed => (pool_flaw::NONE, CircuitShape::Full, flaw::NONE),
+    };
+    pool_target(pool_flaw_code, shape, verifier_flaw)?;
+    let make = move || -> Box<dyn PoolTarget> {
+        pool_target(pool_flaw_code, shape, verifier_flaw).unwrap_or_else(|_| Box::new(Unavailable))
+    };
+    let setup = shape_setup(shape)?;
+    let factory = ToyProofFactory::new(setup);
+    let mut config = PoolCheckConfig::new(RUN_SEED);
+    config.root_history_limit = Some(MAX_ROOTS);
+    let mut run = CaseRun::default();
+    run.absorb(run_pool_checks(
+        &Groth16Bn254Adapter,
+        &make,
+        &factory,
+        &config,
+    )?);
+    run.absorb(run_malleability_check(
+        &Groth16Bn254Adapter,
+        &make,
+        &factory,
+        RUN_SEED,
+    )?);
+    Ok(run)
+}
+
 pub fn run_case(id: &str, variant: Variant) -> Result<CaseRun> {
+    use pool_flaw as pf;
     match id {
+        "ZKS-C009" => pool_case(variant, pf::REUSE, CircuitShape::Full, flaw::NONE),
+        "ZKS-C010" => pool_case(
+            variant,
+            pf::ALIAS,
+            CircuitShape::Full,
+            flaw::NONCANONICAL_INPUTS,
+        ),
+        "ZKS-C011" => pool_case(variant, pf::UNKNOWN_ROOT, CircuitShape::Full, flaw::NONE),
+        "ZKS-C012" => pool_case(variant, pf::UNBOUNDED_ROOTS, CircuitShape::Full, flaw::NONE),
+        "ZKS-C013" => pool_case(variant, pf::NONE, CircuitShape::NoAction, flaw::NONE),
+        "ZKS-C014" => pool_case(variant, pf::NONE, CircuitShape::NoAmount, flaw::NONE),
+        "ZKS-C015" => pool_case(
+            variant,
+            pf::BURN_BEFORE_VERIFY,
+            CircuitShape::Full,
+            flaw::NONE,
+        ),
+        "ZKS-C016" => pool_case(
+            variant,
+            pf::PAYOUT_SWALLOWED,
+            CircuitShape::Full,
+            flaw::NONE,
+        ),
+        "ZKS-C017" => pool_case(variant, pf::MALLEABLE, CircuitShape::Full, flaw::NONE),
+        "ZKS-C018" => pool_case(variant, pf::IGNORE_VERIFIER, CircuitShape::Full, flaw::NONE),
+        "ZKS-C019" => pool_case(variant, pf::NONPOSITIVE, CircuitShape::Full, flaw::NONE),
         "ZKS-C001" => verifier_case(variant, flaw::ACCEPT_ALL, false),
         "ZKS-C002" => commit_case(variant),
         "ZKS-C003" => verifier_case(variant, flaw::NONCANONICAL_INPUTS, false),

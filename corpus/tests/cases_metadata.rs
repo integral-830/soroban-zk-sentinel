@@ -12,9 +12,11 @@ use soroban_zk_sentinel_lint::{
     RULE_MISSING_AUTH, RULE_PANIC_ON_INPUT, RULE_UNCHECKED_VERIFY, RULE_UNUSED_PUBLIC_INPUT,
 };
 
-const TEST_SOURCES: [&str; 2] = [
+const TEST_SOURCES: [&str; 4] = [
     include_str!("exploits_verifier.rs"),
     include_str!("detection_verifier.rs"),
+    include_str!("exploits_pool.rs"),
+    include_str!("detection_pool.rs"),
 ];
 
 fn known_rules() -> BTreeSet<&'static str> {

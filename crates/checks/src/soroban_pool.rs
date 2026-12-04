@@ -37,6 +37,7 @@ pub struct SorobanPoolTarget {
     withdraw: SorobanContractTarget,
     recipients: RefCell<Vec<Address>>,
     scalar: ScalarFn,
+    payout_hook: Option<(Address, String)>,
 }
 
 impl SorobanPoolTarget {
@@ -61,7 +62,28 @@ impl SorobanPoolTarget {
             withdraw,
             recipients: RefCell::new(Vec::new()),
             scalar,
+            payout_hook: None,
         })
+    }
+
+    pub fn with_payout_hook(mut self, contract: Address, set_fail_function: &str) -> Result<Self> {
+        SorobanContractTarget::new(self.env.clone(), contract.clone(), set_fail_function)?;
+        self.payout_hook = Some((contract, set_fail_function.to_owned()));
+        Ok(self)
+    }
+
+    fn set_payout_failure(&self, fail: bool) -> bool {
+        let Some((contract, function)) = &self.payout_hook else {
+            return false;
+        };
+        let env = &self.env;
+        let args = soroban_sdk::vec![env, fail.into_val(env)];
+        env.try_invoke_contract::<Val, soroban_sdk::Error>(
+            contract,
+            &Symbol::new(env, function),
+            args,
+        )
+        .is_ok()
     }
 
     fn address(&self, index: u32) -> Address {
@@ -134,5 +156,14 @@ impl PoolTarget for SorobanPoolTarget {
         let env = &self.env;
         let args = soroban_sdk::vec![env, self.address(recipient).into_val(env)];
         self.query::<i128>(&self.abi.balance, args)
+    }
+
+    fn withdraw_with_payout_failure(&self, withdrawal: &Withdrawal) -> Option<Outcome> {
+        if self.payout_hook.is_none() || !self.set_payout_failure(true) {
+            return None;
+        }
+        let outcome = self.withdraw(withdrawal);
+        self.set_payout_failure(false);
+        Some(outcome)
     }
 }

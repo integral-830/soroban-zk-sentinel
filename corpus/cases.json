@@ -225,6 +225,315 @@
       "limitations": "Fingerprint is as reported by the contract.",
       "license": "Synthetic content authored for this project; the project license has not been selected yet.",
       "implementation": "corpus/src/verifier.rs"
+    },
+    {
+      "id": "ZKS-C009",
+      "slug": "nullifier_never_recorded",
+      "title": "Pool never records the nullifier",
+      "category": "nullifier_reuse_aliasing",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The withdrawal path skips the spent-nullifier check and write.",
+      "impact": "The same deposit can be withdrawn repeatedly until the pool is empty.",
+      "preconditions": "The attacker owns one valid note.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_reuse",
+      "vulnerable_behavior": "A valid withdrawal can be repeated and is credited each time.",
+      "fixed_behavior": "The second withdrawal fails with NullifierSpent.",
+      "detecting_rules": [
+        "ZKS-NULLIFIER-REUSE"
+      ],
+      "tests": [
+        "exploit_reuse",
+        "kit_detects_reuse"
+      ],
+      "limitations": "Synthetic pool with a balance ledger instead of tokens.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C010",
+      "slug": "nullifier_alias_double_spend",
+      "title": "Pool accepts non-canonical nullifier aliases",
+      "category": "nullifier_reuse_aliasing",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The pool keys spent nullifiers by raw bytes and does not require them below the field modulus, while a lenient verifier reduces them.",
+      "impact": "Each note can be spent twice: once with n and once with n plus the modulus.",
+      "preconditions": "The verifier also accepts non-canonical inputs (case C003).",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_alias",
+      "vulnerable_behavior": "The same note is withdrawn with n and with n + r.",
+      "fixed_behavior": "The alias is rejected as non-canonical.",
+      "detecting_rules": [
+        "ZKS-NULLIFIER-ALIAS-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_alias",
+        "kit_detects_alias"
+      ],
+      "limitations": "Needs both the pool and verifier flaws; either fix alone stops the exploit.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C011",
+      "slug": "unknown_root_accepted",
+      "title": "Pool accepts any Merkle root",
+      "category": "root_handling",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The membership check against recorded roots was removed.",
+      "impact": "An attacker builds a proof against a tree they control and withdraws funds that were never deposited.",
+      "preconditions": "The attacker can create a valid proof for their own tree.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_unknown_root",
+      "vulnerable_behavior": "A withdrawal against a root that was never deposited is credited.",
+      "fixed_behavior": "The withdrawal fails with UnknownRoot.",
+      "detecting_rules": [
+        "ZKS-ROOT-UNKNOWN-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_unknown_root",
+        "kit_detects_unknown_root"
+      ],
+      "limitations": "The toy circuit uses a single-leaf root instead of a Merkle path.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C012",
+      "slug": "unbounded_root_history",
+      "title": "Pool never evicts old roots",
+      "category": "root_handling",
+      "severity": "high",
+      "confidence": "medium",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The root history is appended to without a bound.",
+      "impact": "Very old roots stay valid forever and storage grows without limit.",
+      "preconditions": "The configuration declares a bounded history window.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_stale_root",
+      "vulnerable_behavior": "A root older than the window is still accepted.",
+      "fixed_behavior": "Roots older than the window are rejected.",
+      "detecting_rules": [
+        "ZKS-ROOT-STALE-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_stale_root",
+        "kit_detects_stale_root"
+      ],
+      "limitations": "Severity depends on the application's declared window; the kit needs root_history_limit to call this a violation.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C013",
+      "slug": "proof_not_bound_to_action",
+      "title": "Proof is not bound to recipient or amount",
+      "category": "unbound_proof",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The circuit exposes only the root and nullifier as public inputs.",
+      "impact": "Anyone who sees a pending withdrawal can submit it with a different recipient or amount.",
+      "preconditions": "Withdrawals are visible before they are final.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_unbound_recipient",
+      "vulnerable_behavior": "A proof for one recipient and amount is accepted for any other.",
+      "fixed_behavior": "The proof only verifies for the recipient and amount it was generated for.",
+      "detecting_rules": [
+        "ZKS-PROOF-UNBOUND-RECIPIENT",
+        "ZKS-PROOF-UNBOUND-AMOUNT"
+      ],
+      "tests": [
+        "exploit_unbound_recipient",
+        "kit_detects_unbound_recipient"
+      ],
+      "limitations": "Modelled with a circuit shape that genuinely omits the inputs.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C014",
+      "slug": "proof_not_bound_to_amount",
+      "title": "Proof is not bound to the amount",
+      "category": "unbound_proof",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The circuit binds the recipient but not the amount.",
+      "impact": "The recipient can inflate the withdrawn amount.",
+      "preconditions": "The attacker is the recipient.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_unbound_amount",
+      "vulnerable_behavior": "A proof for one amount is accepted for a larger amount.",
+      "fixed_behavior": "The proof only verifies for its own amount.",
+      "detecting_rules": [
+        "ZKS-PROOF-UNBOUND-AMOUNT"
+      ],
+      "tests": [
+        "exploit_unbound_amount",
+        "kit_detects_unbound_amount"
+      ],
+      "limitations": "Modelled with a circuit shape that omits the amount input.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C015",
+      "slug": "nullifier_burned_by_invalid_proof",
+      "title": "Nullifier is recorded before the proof is verified",
+      "category": "non_atomic_state_update",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The nullifier is written first and the call then returns false for an invalid proof without reverting.",
+      "impact": "An attacker submits an invalid proof for a victim's public nullifier and permanently blocks the victim's withdrawal.",
+      "preconditions": "Nullifiers are visible before the victim withdraws.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_burned_nullifier",
+      "vulnerable_behavior": "An invalid proof returns false but leaves the nullifier spent.",
+      "fixed_behavior": "The nullifier is only recorded after verification succeeds.",
+      "detecting_rules": [
+        "ZKS-NULLIFIER-BURNED-BY-FAILURE"
+      ],
+      "tests": [
+        "exploit_burned_nullifier",
+        "kit_detects_burned_nullifier"
+      ],
+      "limitations": "Soroban reverts state on errors, so the flaw needs a non-error return.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C016",
+      "slug": "payout_failure_swallowed",
+      "title": "Payout failure is swallowed after the nullifier is recorded",
+      "category": "non_atomic_state_update",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The pool records the nullifier, then ignores the error of the payout call.",
+      "impact": "A failing payout leaves the note spent and unpaid, so funds are lost.",
+      "preconditions": "The payout step can fail, for example with a frozen or full recipient.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_payout_swallowed",
+      "vulnerable_behavior": "A failed payout still consumes the nullifier and credits nothing.",
+      "fixed_behavior": "A failed payout reverts the whole withdrawal.",
+      "detecting_rules": [
+        "ZKS-NULLIFIER-BURNED-BY-FAILURE"
+      ],
+      "tests": [
+        "exploit_payout_swallowed",
+        "kit_detects_payout_swallowed"
+      ],
+      "limitations": "Needs the target to expose a payout failure hook; otherwise the check is recorded as unsupported.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C017",
+      "slug": "replay_protection_by_proof_hash",
+      "title": "Replay protection keys on the proof instead of the nullifier",
+      "category": "malleable_proof",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "Spent withdrawals are tracked by the hash of the proof bytes.",
+      "impact": "Negating A and B gives a second valid proof, so one note is spent twice.",
+      "preconditions": "The proof system has a malleable encoding such as Groth16.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_malleable_replay",
+      "vulnerable_behavior": "A re-randomised proof for the same note is accepted after the original.",
+      "fixed_behavior": "Uniqueness depends on the nullifier only.",
+      "detecting_rules": [
+        "ZKS-PROOF-MALLEABLE-REPLAY"
+      ],
+      "tests": [
+        "exploit_malleable_replay",
+        "kit_detects_malleable_replay"
+      ],
+      "limitations": "The exploit uses the (-A, -B, C) transform.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C018",
+      "slug": "verifier_result_ignored",
+      "title": "Pool ignores the verifier's answer",
+      "category": "unbound_proof",
+      "severity": "critical",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The pool calls the verifier but discards the result.",
+      "impact": "Any proof is accepted and funds can be drained.",
+      "preconditions": "None.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_ignored_verifier",
+      "vulnerable_behavior": "A garbage proof is credited.",
+      "fixed_behavior": "An invalid proof returns false and changes nothing.",
+      "detecting_rules": [
+        "ZKS-POOL-INVALID-PROOF-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_ignored_verifier",
+        "kit_detects_ignored_verifier"
+      ],
+      "limitations": "The static lint rule for dropped verify results works on separate source files; here the flaw is one switch in a shared contract.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C019",
+      "slug": "nonpositive_amount_accepted",
+      "title": "Pool accepts zero and negative amounts",
+      "category": "public_input_range",
+      "severity": "high",
+      "confidence": "high",
+      "layer": "pool",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "The amount range check was removed.",
+      "impact": "A negative withdrawal reduces a victim's balance instead of paying out.",
+      "preconditions": "The attacker can produce a proof for a negative amount.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_pool -- kit_detects_nonpositive_amount",
+      "vulnerable_behavior": "A withdrawal of -1 is accepted and lowers the balance.",
+      "fixed_behavior": "Non-positive amounts are rejected.",
+      "detecting_rules": [
+        "ZKS-AMOUNT-NONPOSITIVE-ACCEPTED"
+      ],
+      "tests": [
+        "exploit_nonpositive_amount",
+        "kit_detects_nonpositive_amount"
+      ],
+      "limitations": "The toy circuit maps negative amounts to a large scalar.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/pool.rs"
     }
   ]
 }
