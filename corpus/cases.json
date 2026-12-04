@@ -534,6 +534,34 @@
       "limitations": "The toy circuit maps negative amounts to a large scalar.",
       "license": "Synthetic content authored for this project; the project license has not been selected yet.",
       "implementation": "corpus/src/pool.rs"
+    },
+    {
+      "id": "ZKS-C020",
+      "slug": "verifying_key_replaceable_without_auth",
+      "title": "Anyone can replace the verifying key",
+      "category": "privileged_key_change",
+      "severity": "critical",
+      "confidence": "medium",
+      "layer": "admin",
+      "backend": "groth16-bn254",
+      "source": "synthetic; authored for this project",
+      "source_commit": null,
+      "root_cause": "set_vk writes the stored verifying key without calling require_auth on the admin.",
+      "impact": "An attacker installs a key they control and then proves anything, which defeats every proof check that relies on the registry.",
+      "preconditions": "Verifiers or pools read the key from this registry.",
+      "reproduction": "cargo test -p soroban-zk-sentinel-corpus --test detection_admin -- kit_detects_missing_auth",
+      "vulnerable_behavior": "A call without any authorisation replaces the key.",
+      "fixed_behavior": "Replacing the key requires the admin's authorisation.",
+      "detecting_rules": [
+        "ZKS-LINT-MISSING-AUTH"
+      ],
+      "tests": [
+        "exploit_missing_auth",
+        "kit_detects_missing_auth"
+      ],
+      "limitations": "Detected by the static lint on separate source files only; the runtime checks do not exercise admin entrypoints.",
+      "license": "Synthetic content authored for this project; the project license has not been selected yet.",
+      "implementation": "corpus/src/key_registry_vulnerable.rs, corpus/src/key_registry_fixed.rs"
     }
   ]
 }

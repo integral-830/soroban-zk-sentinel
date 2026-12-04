@@ -181,6 +181,27 @@ fn commit_case(variant: Variant) -> Result<CaseRun> {
     Ok(run)
 }
 
+fn registry_case(variant: Variant) -> Result<CaseRun> {
+    let (source, name) = match variant {
+        Variant::Vulnerable => (
+            include_str!("key_registry_vulnerable.rs"),
+            "corpus/src/key_registry_vulnerable.rs",
+        ),
+        Variant::Fixed => (
+            include_str!("key_registry_fixed.rs"),
+            "corpus/src/key_registry_fixed.rs",
+        ),
+    };
+    let lint = analyze_source(name, source).map_err(|e| Error::InvalidTarget(e.to_string()))?;
+    let mut run = CaseRun::default();
+    run.findings.extend(lint.findings);
+    run.checks.push(CheckRecord::executed(
+        soroban_zk_sentinel_lint::CHECK_MISSING_AUTH,
+        &["FR-22"],
+    ));
+    Ok(run)
+}
+
 pub fn shape_setup(shape: CircuitShape) -> Result<&'static ToyWithdrawSetup> {
     if shape == CircuitShape::Full {
         return Ok(&material()?.setup);
@@ -339,6 +360,7 @@ pub fn run_case(id: &str, variant: Variant) -> Result<CaseRun> {
         ),
         "ZKS-C017" => pool_case(variant, pf::MALLEABLE, CircuitShape::Full, flaw::NONE),
         "ZKS-C018" => pool_case(variant, pf::IGNORE_VERIFIER, CircuitShape::Full, flaw::NONE),
+        "ZKS-C020" => registry_case(variant),
         "ZKS-C019" => pool_case(variant, pf::NONPOSITIVE, CircuitShape::Full, flaw::NONE),
         "ZKS-C001" => verifier_case(variant, flaw::ACCEPT_ALL, false),
         "ZKS-C002" => commit_case(variant),
