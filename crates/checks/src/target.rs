@@ -130,6 +130,18 @@ fn last_resources(env: &Env) -> Option<Resources> {
     })
 }
 
+fn panic_message(event: &str) -> Option<String> {
+    let start = event.find("caught panic '")? + "caught panic '".len();
+    let rest = &event[start..];
+    let end = rest.find("' from contract function")?;
+    Some(rest[..end].to_owned())
+}
+
+fn is_host_crypto_message(message: &str) -> bool {
+    let lower = message.to_lowercase();
+    lower.starts_with("bn254") || lower.starts_with("bls12") || lower.starts_with("bls ")
+}
+
 fn first_error_topic(text: &str) -> Option<String> {
     let start = text.find("Error(")?;
     let rest = &text[start..];
@@ -149,7 +161,12 @@ fn refine_abort(env: &Env, outcome: Outcome) -> Outcome {
         .iter()
         .map(|event| format!("{:?}", event.event))
         .collect();
-    if new_events.iter().any(|text| text.contains("caught panic")) {
+    if let Some(text) = new_events.iter().find(|text| text.contains("caught panic")) {
+        if let Some(message) = panic_message(text)
+            && is_host_crypto_message(&message)
+        {
+            return Outcome::HostError(format!("host crypto error: {message}"));
+        }
         return outcome;
     }
     match new_events.iter().find_map(|text| first_error_topic(text)) {
