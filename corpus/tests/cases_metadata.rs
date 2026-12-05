@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use soroban_zk_sentinel_checks::budget::RULE_BUDGET_EXCEEDED;
 use soroban_zk_sentinel_checks::campaign::{
     RULE_BASELINE_REJECTED, RULE_INPUT_MUTATION_ACCEPTED, RULE_INPUT_NONCANONICAL_ACCEPTED,
     RULE_PROOF_MUTATION_ACCEPTED, RULE_VERIFIER_PANIC,
@@ -46,6 +47,7 @@ fn known_rules() -> BTreeSet<&'static str> {
         RULE_PANIC_ON_INPUT,
         RULE_UNCHECKED_VERIFY,
         RULE_UNUSED_PUBLIC_INPUT,
+        RULE_BUDGET_EXCEEDED,
     ]
     .into_iter()
     .collect()
@@ -154,5 +156,32 @@ fn every_case_lists_one_exploit_test_and_one_kit_test() {
             "{}",
             case.id
         );
+    }
+}
+
+#[test]
+fn every_rule_cited_by_the_checklist_is_a_real_rule() {
+    let rules = known_rules();
+    for item in soroban_zk_sentinel_core::checklist::CHECKLIST {
+        for rule in item.kit_checks {
+            assert!(rules.contains(rule), "{}: unknown rule {rule}", item.id);
+        }
+    }
+}
+
+#[test]
+fn every_vulnerable_corpus_rule_is_cited_by_some_checklist_item() {
+    let cited: BTreeSet<&str> = soroban_zk_sentinel_core::checklist::CHECKLIST
+        .iter()
+        .flat_map(|item| item.kit_checks.iter().copied())
+        .collect();
+    for case in cases().unwrap() {
+        for rule in &case.detecting_rules {
+            assert!(
+                cited.contains(rule.as_str()),
+                "{}: {rule} is not in the checklist",
+                case.id
+            );
+        }
     }
 }
