@@ -1,0 +1,31 @@
+[package]
+name = "soroban-zk-sentinel-cli"
+description = "Command line interface for Soroban ZK Sentinel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "soroban_zk_sentinel_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "zk-sentinel"
+path = "src/main.rs"
+
+[dependencies]
+soroban-zk-sentinel-core = { path = "../core" }
+soroban-zk-sentinel-checks = { path = "../checks" }
+soroban-zk-sentinel-lint = { path = "../lint" }
+soroban-zk-sentinel-corpus = { path = "../../corpus" }
+soroban-zk-sentinel-groth16-bn254 = { path = "../../adapters/groth16-bn254" }
+serde_json.workspace = true
+
+[dev-dependencies]
+soroban-zk-sentinel-groth16-bn254 = { path = "../../adapters/groth16-bn254", features = ["prover"] }
+syn.workspace = true
+serde_json.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

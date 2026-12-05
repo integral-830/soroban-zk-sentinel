@@ -1,0 +1,9 @@
+[target]
+crate_path = "."
+
+[verifier]
+backend = "groth16-bn254"
+
+[run]
+seed = 1
+max_mutations = 256

@@ -2321,6 +2321,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "soroban-zk-sentinel-cli"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "soroban-zk-sentinel-checks",
+ "soroban-zk-sentinel-core",
+ "soroban-zk-sentinel-corpus",
+ "soroban-zk-sentinel-groth16-bn254",
+ "soroban-zk-sentinel-lint",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "soroban-zk-sentinel-core"
 version = "0.0.0"
 dependencies = [
