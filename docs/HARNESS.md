@@ -1,8 +1,8 @@
 # Running the checks against your own contract
 
-Today runtime campaigns are a **Rust library workflow**: the CLI runs static checks on any crate and runtime checks on the bundled corpus; running the runtime checks on your own contract needs a small harness. A configuration-driven CLI mode is planned (ZKS-I10).
+Today runtime campaigns are a **Rust library workflow**: the CLI runs static checks on any crate and runtime checks on the bundled corpus; running the runtime checks on your own contract needs a small harness. A configuration-driven CLI mode is planned (ZKS-I053).
 
-Contracts run **natively** in the Soroban test environment (`env.register(Contract, ..)`). They do not run as Wasm, so CPU and memory figures exclude Wasm VM costs. Building and testing Wasm is planned (ZKS-I08, I09).
+Contracts run **natively** in the Soroban test environment (`env.register(Contract, ..)`). They do not run as Wasm, so CPU and memory figures exclude Wasm VM costs. Building and testing Wasm is planned (ZKS-I045, ZKS-I046).
 
 ## 1. Static checks and key comparison (no harness)
 
@@ -27,11 +27,11 @@ To use it, replace the reference verifier registration with your contract and th
 
 ## 3. Pool checks
 
-Implement `PoolTarget` (or use `SorobanPoolTarget` with `PoolAbi` function names) and `ProofFactory` (it must produce valid proofs for a note, recipient and amount). `SorobanPoolTarget` assumes the recipient scalar is supplied by a closure you give it and the amount is a big-endian u128 scalar; adapt both to your contract (ZKS-I11). Then call `run_pool_checks`, `run_malleability_check` and `run_pool_budget_check`. Provide a payout failure hook with `with_payout_hook` so the forced-payout atomicity check can run; otherwise it is reported as unsupported.
+Implement `PoolTarget` (or use `SorobanPoolTarget` with `PoolAbi` function names) and `ProofFactory` (it must produce valid proofs for a note, recipient and amount). `SorobanPoolTarget` assumes the recipient scalar is supplied by a closure you give it and the amount is a big-endian u128 scalar; adapt both to your contract (ZKS-I037). Then call `run_pool_checks`, `run_malleability_check` and `run_pool_budget_check`. Provide a payout failure hook with `with_payout_hook` so the forced-payout atomicity check can run; otherwise it is reported as unsupported.
 
 ## 4. Fuzzing
 
-`zk-sentinel init --fuzz` writes a cargo-fuzz scaffold that calls `fuzz_one`. The scaffold was only syntax-checked; building and running it needs a nightly toolchain and cargo-fuzz (ZKS-I12). `run_fuzz` is a seeded random mutation loop, not coverage-guided fuzzing.
+`zk-sentinel init --fuzz` writes a cargo-fuzz scaffold that calls `fuzz_one`. The scaffold was only syntax-checked; building and running it needs a nightly toolchain and cargo-fuzz (ZKS-I108). `run_fuzz` is a seeded random mutation loop, not coverage-guided fuzzing.
 
 ## What a report will not tell you
 

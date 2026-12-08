@@ -1,826 +1,4827 @@
 {
-  "schema_version": "1",
-  "issues": [
-    {
-      "id": "ZKS-I01",
-      "milestone": "M1 Backends",
-      "title": "Research: UltraHonk verifier on Soroban (formats, versions, license)",
-      "labels": [
-        "research",
-        "backend:ultrahonk"
-      ],
-      "requirements": [
-        "FR-03"
-      ],
-      "difficulty": "research",
-      "summary": "Read the exact tag of yugocabrio/rs-soroban-ultrahonk and the Noir/bb version it targets. Record proof layout, verification key layout, public-input encoding and order, field and curve, transcript hash, canonical encodings, error behaviour, protocol host functions needed, and the license. Do not guess: cite tags, commits and files.",
-      "acceptance": [
-        "A new section in docs/RESEARCH_LEDGER.md with source URL, tag or commit, access date, claim and confidence for every fact",
-        "A list of open questions that block an adapter",
-        "No code changes"
-      ],
-      "files": [
-        "docs/RESEARCH_LEDGER.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I02",
-      "milestone": "M1 Backends",
-      "title": "Implement the UltraHonk proof adapter (parse, validate, layout)",
-      "labels": [
-        "backend:ultrahonk",
-        "good-first-after-research"
-      ],
-      "requirements": [
-        "FR-03",
-        "FR-05"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Implement ProofAdapter for UltraHonk in a new adapters/ultrahonk crate: proof layout, strict encoding validation, scalar modulus, public-input size, and an explicit unsupported list for point mutations that are not meaningful.",
-      "acceptance": [
-        "Adapter passes its own parse and round-trip tests with a real fixture",
-        "Mutations that are not meaningful are returned by unsupported_mutations, never silently skipped",
-        "cargo fmt, clippy -D warnings and tests pass"
-      ],
-      "files": [
-        "adapters/ultrahonk/"
-      ],
-      "depends_on": "ZKS-I01"
-    },
-    {
-      "id": "ZKS-I03",
-      "milestone": "M1 Backends",
-      "title": "UltraHonk fixture generation and valid-proof baseline",
-      "labels": [
-        "backend:ultrahonk",
-        "testing"
-      ],
-      "requirements": [
-        "FR-04"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Produce a known-valid UltraHonk proof and key for a small circuit with pinned nargo and bb versions, or reuse a public upstream vector with its license recorded. Store as data with provenance metadata and verify it through the Soroban test environment.",
-      "acceptance": [
-        "Fixture and metadata (tool versions, circuit hash) committed as data",
-        "A test asserts the valid proof is accepted through Soroban invocation before any mutation"
-      ],
-      "files": [
-        "adapters/ultrahonk/tests/",
-        "docs/RESEARCH_LEDGER.md"
-      ],
-      "depends_on": "ZKS-I02"
-    },
-    {
-      "id": "ZKS-I04",
-      "milestone": "M1 Backends",
-      "title": "Research: RISC Zero Groth16 verifier on Soroban",
-      "labels": [
-        "research",
-        "backend:risc0"
-      ],
-      "requirements": [
-        "FR-03"
-      ],
-      "difficulty": "research",
-      "summary": "Read NethermindEth/stellar-risc0-verifier at a pinned tag: seal, journal and image ID formats, claim digest and control root handling, public inputs, canonical encodings, and which host functions and protocol version it needs. Record license and compatibility with the repository.",
-      "acceptance": [
-        "New section in docs/RESEARCH_LEDGER.md with pinned tag and cited files",
-        "Open questions listed",
-        "No code changes"
-      ],
-      "files": [
-        "docs/RESEARCH_LEDGER.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I05",
-      "milestone": "M1 Backends",
-      "title": "Implement the RISC Zero Groth16 adapter",
-      "labels": [
-        "backend:risc0"
-      ],
-      "requirements": [
-        "FR-03",
-        "FR-05"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Implement ProofAdapter for RISC Zero Groth16 seals in adapters/risc0-groth16 using the formats from the research issue. Reuse the BN254 encoding helpers from adapters/groth16-bn254 where the encodings match, and say so in comments only if the repository allows comments.",
-      "acceptance": [
-        "Parse, validate and round-trip tests with a real receipt",
-        "Unsupported mutations are explicit",
-        "Clippy and tests pass"
-      ],
-      "files": [
-        "adapters/risc0-groth16/"
-      ],
-      "depends_on": "ZKS-I04"
-    },
-    {
-      "id": "ZKS-I06",
-      "milestone": "M1 Backends",
-      "title": "Adapter conformance suite run against every backend",
-      "labels": [
-        "testing",
-        "backend:all"
-      ],
-      "requirements": [
-        "FR-03"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Extract the checks in crates/checks/tests into a reusable conformance function that takes an adapter, a target and a fixture, and run it for each implemented backend so that the same suite runs against all reference verifiers.",
-      "acceptance": [
-        "A single test body parameterised over adapters",
-        "Groth16 passes today; new adapters plug in by adding one line",
-        "Unsupported checks are asserted, not hidden"
-      ],
-      "files": [
-        "crates/checks/tests/",
-        "adapters/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I07",
-      "milestone": "M1 Backends",
-      "title": "Use the declared public-input schema in the pool and binding checks",
-      "labels": [
-        "enhancement",
-        "config"
-      ],
-      "requirements": [
-        "FR-02",
-        "FR-16"
-      ],
-      "difficulty": "good first issue",
-      "summary": "The configuration parses [[public_inputs]] names and bindings but the pool checks assume the order root, nullifier, recipient, amount through the proof factory. Make the binding checks consult the declared schema and report a clear unsupported record when a declared binding (chain_id, contract_id) cannot be exercised.",
-      "acceptance": [
-        "A test where the schema omits recipient yields an explicit finding or unsupported record",
-        "No behaviour change for the reference pool"
-      ],
-      "files": [
-        "crates/checks/src/pool.rs",
-        "crates/core/src/config.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I08",
-      "milestone": "M2 Wasm targets",
-      "title": "Install the wasm32v1-none target and build the reference contracts to Wasm",
-      "labels": [
-        "infrastructure"
-      ],
-      "requirements": [
-        "FR-19",
-        "FR-20"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Document and script building reference/ and corpus/ contracts to Wasm with the Stellar CLI or cargo build for wasm32v1-none. The development container used so far had no rustup and could not do this.",
-      "acceptance": [
-        "scripts/build_wasm.sh produces .wasm files",
-        "The script is idempotent and documented in docs/HARNESS.md"
-      ],
-      "files": [
-        "scripts/build_wasm.sh",
-        "docs/HARNESS.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I09",
-      "milestone": "M2 Wasm targets",
-      "title": "Register Wasm contracts in SorobanContractTarget and SorobanPoolTarget",
-      "labels": [
-        "enhancement"
-      ],
-      "requirements": [
-        "FR-19",
-        "FR-20"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Allow targets to be created from Wasm bytes (env.register with the wasm) so budget numbers include Wasm VM costs. Keep the native path.",
-      "acceptance": [
-        "A test runs the verifier campaign against the Wasm build of the reference verifier",
-        "Budget statistics differ from the native run and the caveat text is updated accordingly"
-      ],
-      "files": [
-        "crates/checks/src/target.rs",
-        "crates/checks/src/soroban_pool.rs"
-      ],
-      "depends_on": "ZKS-I08"
-    },
-    {
-      "id": "ZKS-I10",
-      "milestone": "M2 Wasm targets",
-      "title": "CLI runtime mode for user contracts (target description file)",
-      "labels": [
-        "enhancement",
-        "cli"
-      ],
-      "requirements": [
-        "FR-29",
-        "FR-04"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Add a target section to the configuration (wasm path, verifier function name, pool function names, recipient encoding) and let `zk-sentinel check` build the runtime targets from it, so runtime campaigns work without writing Rust.",
-      "acceptance": [
-        "check --config runs the verifier campaign and pool checks on a Wasm build",
-        "Invalid target descriptions produce file:line:column errors",
-        "docs/HARNESS.md updated"
-      ],
-      "files": [
-        "crates/cli/src/lib.rs",
-        "crates/core/src/config.rs"
-      ],
-      "depends_on": "ZKS-I09"
-    },
-    {
-      "id": "ZKS-I11",
-      "milestone": "M2 Wasm targets",
-      "title": "Make the recipient and amount encodings configurable",
-      "labels": [
-        "enhancement",
-        "config"
-      ],
-      "requirements": [
-        "FR-16"
-      ],
-      "difficulty": "good first issue",
-      "summary": "The Soroban pool target assumes recipient = sha256(xdr(address)) with the top three bits cleared and amount as a big-endian u128. Make both encodings configurable (with those as defaults) and test with a second encoding.",
-      "acceptance": [
-        "Two encodings tested",
-        "Defaults unchanged"
-      ],
-      "files": [
-        "crates/checks/src/soroban_pool.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I12",
-      "milestone": "M3 Fuzzing",
-      "title": "Run the generated cargo-fuzz harness for 60 seconds (nightly)",
-      "labels": [
-        "fuzzing",
-        "infrastructure"
-      ],
-      "requirements": [
-        "FR-08"
-      ],
-      "difficulty": "intermediate",
-      "summary": "On a machine with rustup, nightly and cargo-fuzz, make `zk-sentinel init --fuzz` output build against the reference verifier and run for 60 seconds. The generated scaffold was only syntax-checked so far.",
-      "acceptance": [
-        "A documented command sequence that builds and runs the target for 60 seconds",
-        "Any template fixes committed with a test that parses the new template"
-      ],
-      "files": [
-        "crates/cli/src/scaffold.rs",
-        "docs/HARNESS.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I13",
-      "milestone": "M3 Fuzzing",
-      "title": "Seed the fuzz corpus from known-bad corpus inputs and replay them first",
-      "labels": [
-        "fuzzing"
-      ],
-      "requirements": [
-        "FR-09"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Export the accepted-mutation inputs of the corpus cases as fuzz seed files and make run_fuzz replay a provided seed directory before random inputs.",
-      "acceptance": [
-        "Seeds are replayed first, deterministically",
-        "A test shows a seeded known-bad input is found on iteration one"
-      ],
-      "files": [
-        "crates/checks/src/fuzz.rs",
-        "corpus/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I14",
-      "milestone": "M3 Fuzzing",
-      "title": "Add a property test for total payouts never exceeding total deposits",
-      "labels": [
-        "testing"
-      ],
-      "requirements": [
-        "FR-14"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Add a seeded randomized sequence of deposits and withdrawals against the reference pool and assert conservation. Needs a pool target that tracks deposit amounts; extend the corpus pool or the reference pool in a separate commit.",
-      "acceptance": [
-        "Seeded and bounded",
-        "A flawed variant in the corpus fails the property"
-      ],
-      "files": [
-        "crates/checks/",
-        "corpus/src/pool.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I15",
-      "milestone": "M4 Check gaps",
-      "title": "Check chain and contract identifier binding",
-      "labels": [
-        "enhancement"
-      ],
-      "requirements": [
-        "FR-16"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Add a circuit shape with a chain id and a contract id public input to the toy prover, a proof factory that binds them, and replace the unsupported record for chain-contract-binding with a real check that replays a proof under another chain or contract id.",
-      "acceptance": [
-        "Corpus case and exploit test for a pool that ignores the chain id",
-        "The check passes on the fixed pool and is no longer unsupported"
-      ],
-      "files": [
-        "adapters/groth16-bn254/src/prover.rs",
-        "crates/checks/src/pool.rs",
-        "corpus/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I16",
-      "milestone": "M4 Check gaps",
-      "title": "Lint: detect upgrade and key-rotation paths and missing guardrails",
-      "labels": [
-        "lint"
-      ],
-      "requirements": [
-        "FR-17",
-        "FR-22"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Add a rule that reports upgrade or key-change entrypoints that lack a delay, multisig or timelock pattern, as a heuristic suspicion with low confidence and a clear manual follow-up. Define the patterns in the issue discussion first.",
-      "acceptance": [
-        "Failing and passing samples",
-        "Documented limitations",
-        "Checklist item CL-21 updated to cite the rule"
-      ],
-      "files": [
-        "crates/lint/",
-        "crates/core/src/checklist.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I17",
-      "milestone": "M4 Check gaps",
-      "title": "Research and define the privacy-mode warning rule",
-      "labels": [
-        "research",
-        "lint"
-      ],
-      "requirements": [
-        "FR-18"
-      ],
-      "difficulty": "research",
-      "summary": "FR-18 asks to warn when a verifier accepts proofs of a non-zero-knowledge mode where privacy is claimed. Research what that means for each backend (for example Noir/UltraHonk ZK versus non-ZK flavours, RISC Zero receipts) and write the detection rule proposal.",
-      "acceptance": [
-        "Rule proposal with sources",
-        "No code changes"
-      ],
-      "files": [
-        "docs/RESEARCH_LEDGER.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I18",
-      "milestone": "M4 Check gaps",
-      "title": "Lint: flag unbounded persistent storage growth and missing TTL handling",
-      "labels": [
-        "lint"
-      ],
-      "requirements": [
-        "FR-21"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Report persistent-storage writes of vectors or maps that grow per call without a bound, and persistent entries written without extend_ttl.",
-      "acceptance": [
-        "Failing and passing samples",
-        "Zero findings on the reference crate"
-      ],
-      "files": [
-        "crates/lint/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I19",
-      "milestone": "M4 Check gaps",
-      "title": "Lint: also analyse expressions inside macro bodies",
-      "labels": [
-        "lint",
-        "enhancement"
-      ],
-      "requirements": [
-        "FR-22"
-      ],
-      "difficulty": "intermediate",
-      "summary": "A dropped verify result inside a macro (for example vec![client.verify(..)]) is not seen. Parse macro token streams as expressions where possible.",
-      "acceptance": [
-        "A failing sample now flagged",
-        "No new false positives on the reference crate"
-      ],
-      "files": [
-        "crates/lint/src/analysis.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I20",
-      "milestone": "M4 Check gaps",
-      "title": "Lint: report panic!, unreachable! and todo! reachable from entrypoints",
-      "labels": [
-        "lint",
-        "good first issue"
-      ],
-      "requirements": [
-        "FR-22"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Extend the panic-on-input rule to explicit panic-like macros in contract entrypoints, with the same taint approach and a clear low-confidence label.",
-      "acceptance": [
-        "Failing and passing samples",
-        "Documented in the checklist"
-      ],
-      "files": [
-        "crates/lint/src/analysis.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I21",
-      "milestone": "M4 Check gaps",
-      "title": "Verifying-key analysis for circom-style keys with infinity IC points",
-      "labels": [
-        "corpus",
-        "testing"
-      ],
-      "requirements": [
-        "FR-22",
-        "FR-26"
-      ],
-      "difficulty": "intermediate",
-      "summary": "arkworks adds input-consistency constraints, so its keys never contain an infinity IC point. Obtain or generate a circom key where a public input is unused, add a fixture and a corpus case for ZKS-VK-UNCONSTRAINED-INPUT with an exploit demonstration.",
-      "acceptance": [
-        "Fixture with provenance",
-        "Corpus case with exploit and kit tests"
-      ],
-      "files": [
-        "corpus/",
-        "adapters/groth16-bn254/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I22",
-      "milestone": "M5 CI and developer experience",
-      "title": "Add the GitHub Actions workflow (fmt, clippy, test, audit)",
-      "labels": [
-        "ci"
-      ],
-      "requirements": [
-        "FR-30"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Add .github/workflows/ci.yml running cargo fmt --check, clippy -D warnings, cargo test --workspace --all-features and cargo audit. Add README badges only after the workflow has passed on main.",
-      "acceptance": [
-        "Workflow passes on a fresh clone",
-        "No badge until it has passed"
-      ],
-      "files": [
-        ".github/workflows/ci.yml"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I23",
-      "milestone": "M5 CI and developer experience",
-      "title": "Run cargo audit and cargo deny and record the results",
-      "labels": [
-        "security",
-        "infrastructure"
-      ],
-      "requirements": [
-        "NFR-09"
-      ],
-      "difficulty": "good first issue",
-      "summary": "cargo-audit could not be installed in the original development container. Run it (and optionally cargo-deny), commit a deny.toml if used, and document any accepted advisories.",
-      "acceptance": [
-        "Command output recorded in docs/STATUS.md",
-        "Dependencies pinned by Cargo.lock"
-      ],
-      "files": [
-        "deny.toml",
-        "docs/STATUS.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I24",
-      "milestone": "M5 CI and developer experience",
-      "title": "Verify SARIF upload in GitHub code scanning",
-      "labels": [
-        "ci",
-        "sarif"
-      ],
-      "requirements": [
-        "FR-24"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Upload the output of `zk-sentinel check --format sarif` using github/codeql-action/upload-sarif on a test repository and fix anything GitHub rejects (for example result locations, rule metadata or size limits).",
-      "acceptance": [
-        "A passing upload with screenshots or logs linked in the PR",
-        "Schema tests updated for any fix"
-      ],
-      "files": [
-        "crates/core/src/sarif.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I25",
-      "milestone": "M5 CI and developer experience",
-      "title": "GitHub Action and pre-commit hook",
-      "labels": [
-        "ci",
-        "cli"
-      ],
-      "requirements": [
-        "FR-30"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Provide an action (composite or Docker) and a pre-commit hook that run `zk-sentinel check --fail-on high`. The action must fail a pull request that introduces a known-bad pattern from the corpus.",
-      "acceptance": [
-        "Example workflow using the action",
-        "A test pull request that fails",
-        "Hook documented"
-      ],
-      "files": [
-        "action.yml",
-        ".pre-commit-hooks.yaml"
-      ],
-      "depends_on": "ZKS-I22"
-    },
-    {
-      "id": "ZKS-I26",
-      "milestone": "M5 CI and developer experience",
-      "title": "Tutorial: Groth16/BN254 from install to first report",
-      "labels": [
-        "docs"
-      ],
-      "requirements": [
-        "FR-32"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Write docs/tutorials/groth16.md: install, init, check the sample repository, read the report, run the corpus, write a harness for your own verifier. Every command must be copy-paste tested.",
-      "acceptance": [
-        "Commands verified on a clean machine",
-        "Links to the checklist and corpus"
-      ],
-      "files": [
-        "docs/tutorials/groth16.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I27",
-      "milestone": "M5 CI and developer experience",
-      "title": "Publish the findings schema as a JSON Schema file",
-      "labels": [
-        "docs",
-        "schema"
-      ],
-      "requirements": [
-        "FR-24",
-        "FR-31"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Generate and publish schema/report-1.0.0.json for the findings report and validate sample reports against it in a test.",
-      "acceptance": [
-        "Schema file committed",
-        "Test validates a real report and rejects a broken one"
-      ],
-      "files": [
-        "schema/",
-        "crates/core/tests/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I28",
-      "milestone": "M5 CI and developer experience",
-      "title": "Make `check` runnable from the example directory with its own config",
-      "labels": [
-        "cli",
-        "docs"
-      ],
-      "requirements": [
-        "FR-29"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Document and test running the CLI from examples/sample-registry so the bundled zk-sentinel.toml is used, and measure and record the time from clone to first report.",
-      "acceptance": [
-        "Measured timings recorded in docs/STATUS.md",
-        "A test for the auto-detected config"
-      ],
-      "files": [
-        "crates/cli/tests/cli.rs",
-        "docs/STATUS.md"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I29",
-      "milestone": "M6 Corpus expansion",
-      "title": "Corpus case for resource exhaustion (worst-case verification)",
-      "labels": [
-        "corpus"
-      ],
-      "requirements": [
-        "FR-26",
-        "FR-20"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Add a verifier or pool whose cost grows with attacker input (for example unbounded public inputs) and an exploit that exceeds the configured budget. The kit must report ZKS-BUDGET-EXCEEDED on the vulnerable variant and nothing on the fixed one.",
-      "acceptance": [
-        "Exploit and kit tests",
-        "Case added to cases.json with all required fields"
-      ],
-      "files": [
-        "corpus/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I30",
-      "milestone": "M6 Corpus expansion",
-      "title": "Corpus case for a false privacy claim",
-      "labels": [
-        "corpus",
-        "research"
-      ],
-      "requirements": [
-        "FR-26",
-        "FR-18"
-      ],
-      "difficulty": "research",
-      "summary": "Define a measurable example (for example an amount or timing that links deposits and withdrawals) and a detection or manual-checklist path for it. If it is not detectable, add it as a documented manual case.",
-      "acceptance": [
-        "Documented decision",
-        "If detectable: exploit and kit tests"
-      ],
-      "files": [
-        "corpus/",
-        "docs/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I31",
-      "milestone": "M6 Corpus expansion",
-      "title": "Add already-public, fixed real-world bugs as corpus cases (with permission)",
-      "labels": [
-        "corpus",
-        "research"
-      ],
-      "requirements": [
-        "FR-27"
-      ],
-      "difficulty": "intermediate",
-      "summary": "Review public fixed ZK bugs (for example from zksecurity/zkbugs and 0xPARC/zk-bug-tracker) and reproduce those that map to Soroban verifier or pool logic. Record source, commit and license. Do not publish anything unfixed or without the maintainers' permission.",
-      "acceptance": [
-        "At most one case per PR",
-        "Source and commit recorded in cases.json",
-        "License of the source checked"
-      ],
-      "files": [
-        "corpus/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I32",
-      "milestone": "M6 Corpus expansion",
-      "title": "Strengthen the corpus summary into a CI regression gate",
-      "labels": [
-        "ci",
-        "corpus"
-      ],
-      "requirements": [
-        "FR-26"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Add a CI job that runs the corpus summary and fails if any vulnerable variant is missed or any fixed variant has findings, keeping the self-authored notice in the output.",
-      "acceptance": [
-        "CI job added",
-        "The self-authored notice stays in the artifact"
-      ],
-      "files": [
-        ".github/workflows/",
-        "corpus/tests/summary.rs"
-      ],
-      "depends_on": "ZKS-I22"
-    },
-    {
-      "id": "ZKS-I33",
-      "milestone": "M7 Release readiness",
-      "title": "Owner decision: choose and add a license",
-      "labels": [
-        "governance",
-        "owner"
-      ],
-      "requirements": [
-        "NFR-10"
-      ],
-      "difficulty": "owner decision",
-      "summary": "The license is undecided. Review Apache-2.0 versus MIT, dependency compatibility (arkworks is MIT/Apache, soroban-sdk is Apache-2.0) and the vendored SARIF schema test file, then add the LICENSE file and update README and CONTRIBUTING. Do this before accepting outside contributions.",
-      "acceptance": [
-        "LICENSE added",
-        "README and CONTRIBUTING updated",
-        "Vendored test data redistribution terms confirmed or replaced"
-      ],
-      "files": [
-        "LICENSE",
-        "README.md",
-        "CONTRIBUTING.md",
-        "crates/core/tests/data/"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I34",
-      "milestone": "M7 Release readiness",
-      "title": "Check repository, crate and CLI name availability",
-      "labels": [
-        "governance"
-      ],
-      "requirements": [
-        "NFR-10"
-      ],
-      "difficulty": "good first issue",
-      "summary": "Check GitHub slug, crates.io names (soroban-zk-sentinel-*), the zk-sentinel binary name and trademark/domain concerns. Report findings; do not rename anything without a separate plan.",
-      "acceptance": [
-        "Written report in the issue",
-        "No code changes"
-      ],
-      "files": [],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I35",
-      "milestone": "M7 Release readiness",
-      "title": "Resolve the Protocol 28 and later ZK host-function status",
-      "labels": [
-        "research"
-      ],
-      "requirements": [
-        "NFR-06"
-      ],
-      "difficulty": "research",
-      "summary": "Verify which protocol is live on mainnet and testnet and whether CAP-74, CAP-75 and CAP-80 semantics changed. Update the assumptions printed in reports and docs/RESEARCH_LEDGER.md.",
-      "acceptance": [
-        "Ledger entry with sources and dates",
-        "Report assumption text updated if needed"
-      ],
-      "files": [
-        "docs/RESEARCH_LEDGER.md",
-        "crates/cli/src/lib.rs"
-      ],
-      "depends_on": ""
-    },
-    {
-      "id": "ZKS-I36",
-      "milestone": "M7 Release readiness",
-      "title": "Responsible-disclosure contact and private vulnerability reporting",
-      "labels": [
-        "governance",
-        "security"
-      ],
-      "requirements": [
-        "NFR-11"
-      ],
-      "difficulty": "owner decision",
-      "summary": "Enable GitHub private vulnerability reporting (or add a monitored address) and complete the contact section of SECURITY.md.",
-      "acceptance": [
-        "SECURITY.md has a working contact",
-        "Reporting path tested"
-      ],
-      "files": [
-        "SECURITY.md"
-      ],
-      "depends_on": ""
-    }
-  ]
+ "schema_version": "2",
+ "issues": [
+  {
+   "id": "ZKS-I001",
+   "key": "license-decision",
+   "milestone": "M0 Governance",
+   "title": "Decide the project license (maintainer decision)",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P0",
+    "documentation"
+   ],
+   "requirements": [
+    "NFR-10"
+   ],
+   "depends_on": [],
+   "summary": "No license is selected, so outside contributions would have unclear terms. The maintainer reviews Apache-2.0 versus MIT, dependency compatibility (arkworks MIT/Apache, soroban-sdk Apache-2.0) and contribution goals, then records the decision in this issue.",
+   "steps": [
+    "Compare Apache-2.0 and MIT against the dependency licenses listed by `cargo tree`.",
+    "Write the decision and the reasoning as a comment on this issue.",
+    "Do not add the LICENSE file here; that is the next issue."
+   ],
+   "acceptance": [
+    "A decision comment names the license and the reasons",
+    "No repository files changed"
+   ],
+   "files": [],
+   "avoid": "Do not merge any outside pull request before this and the LICENSE issue are closed.",
+   "owner": true
+  },
+  {
+   "id": "ZKS-I002",
+   "key": "license-file",
+   "milestone": "M0 Governance",
+   "title": "Add the LICENSE file and update README and CONTRIBUTING",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P0",
+    "documentation",
+    "good first issue"
+   ],
+   "requirements": [
+    "NFR-10"
+   ],
+   "depends_on": [
+    "ZKS-I001"
+   ],
+   "summary": "Add the chosen license text and replace the 'not yet selected' statements.",
+   "steps": [
+    "Add `LICENSE` with the exact text of the chosen license.",
+    "Replace the License section in `README.md`.",
+    "Remove the license-status paragraph from `CONTRIBUTING.md` and the docs test assertion that expects it."
+   ],
+   "acceptance": [
+    "LICENSE present and matches the decision",
+    "README and CONTRIBUTING no longer say the license is unselected",
+    "`cargo test -p soroban-zk-sentinel-core --test docs` passes after updating its expectations"
+   ],
+   "files": [
+    "LICENSE",
+    "README.md",
+    "CONTRIBUTING.md",
+    "crates/core/tests/docs.rs"
+   ],
+   "avoid": "Do not change any Cargo manifests in this issue.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I003",
+   "key": "sarif-schema-terms",
+   "milestone": "M0 Governance",
+   "title": "Confirm redistribution terms of the vendored SARIF schema, or replace it",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "testing",
+    "area: reporting"
+   ],
+   "requirements": [
+    "NFR-10"
+   ],
+   "depends_on": [
+    "ZKS-I001"
+   ],
+   "summary": "`crates/core/tests/data/sarif-schema-2.1.0.json` is test data copied from the OASIS sarif-spec repository; its redistribution terms were not reviewed.",
+   "steps": [
+    "Read the OASIS sarif-spec repository license and the schema file header.",
+    "If redistribution is allowed, record the terms in `crates/core/tests/data/README.md`.",
+    "If not, fetch the schema in a documented, opt-in test step instead of vendoring it, keeping the default test run offline."
+   ],
+   "acceptance": [
+    "Terms recorded or file replaced with an offline-safe alternative",
+    "`cargo test -p soroban-zk-sentinel-core --test render` still validates SARIF"
+   ],
+   "files": [
+    "crates/core/tests/data/",
+    "crates/core/tests/render.rs"
+   ],
+   "avoid": "Tests must stay offline by default (no network).",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I004",
+   "key": "name-availability",
+   "milestone": "M0 Governance",
+   "title": "Check availability of the repository slug, crate names and CLI name",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "research",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-10"
+   ],
+   "depends_on": [],
+   "summary": "Nothing in the project claims the slug, crate names (`soroban-zk-sentinel-*`), binary name `zk-sentinel`, domain or trademark are free.",
+   "steps": [
+    "Check the GitHub slug, crates.io names and common package registries.",
+    "Check for obvious trademark conflicts and note the date of each check.",
+    "Report findings in a comment; do not rename anything."
+   ],
+   "acceptance": [
+    "A dated report lists each name checked and the result",
+    "No files changed"
+   ],
+   "files": [],
+   "avoid": "Do not rename packages, binaries or directories.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I005",
+   "key": "vuln-reporting",
+   "milestone": "M0 Governance",
+   "title": "Enable private vulnerability reporting and complete SECURITY.md",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P0",
+    "documentation",
+    "security: High"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "SECURITY.md has no working contact. Enable GitHub private vulnerability reporting (or a monitored address) and fill in the contact section.",
+   "steps": [
+    "Enable private vulnerability reporting in the repository settings (maintainer).",
+    "Replace the placeholder contact text in `SECURITY.md`.",
+    "Send a test report from a second account and confirm it arrives."
+   ],
+   "acceptance": [
+    "SECURITY.md contains a working contact",
+    "A test report was received"
+   ],
+   "files": [
+    "SECURITY.md"
+   ],
+   "avoid": "",
+   "owner": true
+  },
+  {
+   "id": "ZKS-I006",
+   "key": "maintainers-doc",
+   "milestone": "M0 Governance",
+   "title": "Write docs/MAINTAINERS.md (review and merge rules)",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Document how maintainers review and merge: required checks, who may merge, merge strategy that never adds Co-authored-by trailers, and how to handle security-sensitive changes.",
+   "steps": [
+    "Base it on `CONTRIBUTING.md` and `docs/PR_REVIEW_GUIDE.md`.",
+    "Describe rebase-and-merge as the default and explain why squash merges are avoided.",
+    "Link it from CONTRIBUTING.md."
+   ],
+   "acceptance": [
+    "docs/MAINTAINERS.md exists and is linked",
+    "No behaviour or code changes"
+   ],
+   "files": [
+    "docs/MAINTAINERS.md",
+    "CONTRIBUTING.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I007",
+   "key": "code-of-conduct",
+   "milestone": "M0 Governance",
+   "title": "Add CODE_OF_CONDUCT.md",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Add a standard contributor code of conduct and the enforcement contact.",
+   "steps": [
+    "Use the Contributor Covenant text unmodified except for the contact."
+   ],
+   "acceptance": [
+    "File added and linked from README and CONTRIBUTING",
+    "Contact points to the same channel as SECURITY.md or a stated alternative"
+   ],
+   "files": [
+    "CODE_OF_CONDUCT.md",
+    "README.md",
+    "CONTRIBUTING.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I008",
+   "key": "editorconfig",
+   "milestone": "M0 Governance",
+   "title": "Add .editorconfig and .gitattributes",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "enhancement",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-09"
+   ],
+   "depends_on": [],
+   "summary": "Keep line endings and indentation consistent across platforms so patches apply cleanly everywhere.",
+   "steps": [
+    "Add `.editorconfig` matching rustfmt (4 spaces, LF, final newline).",
+    "Add `.gitattributes` with `* text=auto eol=lf` and mark generated files `linguist-generated`.",
+    "Run `cargo fmt --all -- --check` to confirm nothing changes."
+   ],
+   "acceptance": [
+    "Files added",
+    "`git ls-files --eol` shows LF for all tracked text files"
+   ],
+   "files": [
+    ".editorconfig",
+    ".gitattributes"
+   ],
+   "avoid": "Do not reformat any source files.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I009",
+   "key": "changelog",
+   "milestone": "M0 Governance",
+   "title": "Add CHANGELOG.md skeleton and release-notes convention",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Create a changelog following Keep a Changelog, with an Unreleased section and a note on referencing requirement IDs.",
+   "steps": [
+    "Add `CHANGELOG.md` with an Unreleased section.",
+    "Document in `CONTRIBUTING.md` that user-visible changes add an entry."
+   ],
+   "acceptance": [
+    "CHANGELOG.md exists",
+    "CONTRIBUTING.md mentions it"
+   ],
+   "files": [
+    "CHANGELOG.md",
+    "CONTRIBUTING.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I010",
+   "key": "labels-doc",
+   "milestone": "M0 Governance",
+   "title": "Document the label taxonomy in docs/LABELS.md",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Explain what each label group means (difficulty, Priority, security, area, type) and how maintainers apply them.",
+   "steps": [
+    "Use the label list in `scripts/create_issues.sh` as the source of truth.",
+    "Explain that `security: false-positive` and `security: false-negative` describe detector quality issues, and `security: soundness` describes issues that could make a report misleading."
+   ],
+   "acceptance": [
+    "docs/LABELS.md lists every label with a one-line meaning",
+    "Linked from CONTRIBUTING.md"
+   ],
+   "files": [
+    "docs/LABELS.md",
+    "CONTRIBUTING.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I011",
+   "key": "ci-fmt",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add the CI workflow with a formatting job",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P0",
+    "feature",
+    "area: ci",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-30"
+   ],
+   "depends_on": [],
+   "summary": "Create `.github/workflows/ci.yml` with one job that runs `cargo fmt --all -- --check`.",
+   "steps": [
+    "Use `permissions: contents: read` at workflow level.",
+    "Pin the Rust toolchain to the version in `rust-toolchain.toml`.",
+    "Trigger on pull requests and pushes to `main`."
+   ],
+   "acceptance": [
+    "Workflow passes on a fresh clone",
+    "No secrets are used",
+    "No README badge is added yet"
+   ],
+   "files": [
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "Do not add any other job in this issue.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I012",
+   "key": "ci-clippy",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add the clippy job to CI",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P0",
+    "feature",
+    "area: ci",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-30"
+   ],
+   "depends_on": [
+    "ZKS-I011"
+   ],
+   "summary": "Add a job running `cargo clippy --workspace --all-targets --all-features -- -D warnings`.",
+   "steps": [
+    "Reuse the toolchain setup from the formatting job.",
+    "Set `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0` to limit disk use."
+   ],
+   "acceptance": [
+    "Job passes on main",
+    "Job fails when a warning is introduced (show a test PR)"
+   ],
+   "files": [
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I013",
+   "key": "ci-test",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add the test job to CI",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P0",
+    "feature",
+    "area: ci",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-30"
+   ],
+   "depends_on": [
+    "ZKS-I012"
+   ],
+   "summary": "Add a job running `cargo test --workspace --all-features`. The Soroban dependencies are large, so keep the lean environment settings.",
+   "steps": [
+    "Run with `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0`.",
+    "Set a job timeout (for example 45 minutes).",
+    "Upload nothing; keep the job read-only."
+   ],
+   "acceptance": [
+    "All tests pass on main in CI",
+    "The job stays under the timeout"
+   ],
+   "files": [
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "Do not use `pull_request_target` or give the job write permissions.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I014",
+   "key": "ci-cache",
+   "milestone": "M1 CI and hygiene",
+   "title": "Cache cargo dependencies and set concurrency in CI",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "performance",
+    "area: ci",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-30"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "Reduce CI time with a dependency cache and cancel superseded runs.",
+   "steps": [
+    "Add a cache keyed on `Cargo.lock`.",
+    "Add a `concurrency` group that cancels in-progress runs for the same ref."
+   ],
+   "acceptance": [
+    "Second run is measurably faster (record both times in the PR)",
+    "Cache is not written from forks"
+   ],
+   "files": [
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I015",
+   "key": "ci-audit",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add a cargo audit job and record the first results",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "testing",
+    "area: ci",
+    "security: High"
+   ],
+   "requirements": [
+    "NFR-09"
+   ],
+   "depends_on": [
+    "ZKS-I011"
+   ],
+   "summary": "`cargo audit` was never run (it could not be installed in the original environment). Add a scheduled and PR job and record the results.",
+   "steps": [
+    "Install a pinned `cargo-audit` version.",
+    "Run it with the lockfile.",
+    "Record any advisory and the decision to accept or fix it in `docs/STATUS.md`."
+   ],
+   "acceptance": [
+    "Job runs on PRs and weekly",
+    "STATUS.md records the first run and any accepted advisories"
+   ],
+   "files": [
+    ".github/workflows/ci.yml",
+    "docs/STATUS.md"
+   ],
+   "avoid": "Never silence an advisory without writing the reason.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I016",
+   "key": "cargo-deny",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add cargo-deny configuration for licenses, bans and sources",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "enhancement",
+    "area: ci",
+    "security: medium"
+   ],
+   "requirements": [
+    "NFR-09",
+    "NFR-10"
+   ],
+   "depends_on": [
+    "ZKS-I015",
+    "ZKS-I001"
+   ],
+   "summary": "Enforce an allowed-license list, ban duplicate or yanked crates, and restrict sources to crates.io.",
+   "steps": [
+    "Add `deny.toml` using the chosen license policy.",
+    "Add a CI step running `cargo deny check`."
+   ],
+   "acceptance": [
+    "`cargo deny check` passes on main",
+    "A test PR adding a disallowed license fails"
+   ],
+   "files": [
+    "deny.toml",
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I017",
+   "key": "dependabot",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add Dependabot configuration for cargo and GitHub Actions",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "enhancement",
+    "area: ci",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-09"
+   ],
+   "depends_on": [
+    "ZKS-I011"
+   ],
+   "summary": "Keep dependencies and actions updated through reviewed pull requests.",
+   "steps": [
+    "Add `.github/dependabot.yml` with weekly cargo and github-actions updates.",
+    "Limit open PRs to a small number."
+   ],
+   "acceptance": [
+    "File added",
+    "Config validates in the GitHub UI"
+   ],
+   "files": [
+    ".github/dependabot.yml"
+   ],
+   "avoid": "Dependabot PRs must still pass every check and review.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I018",
+   "key": "ci-corpus-gate",
+   "milestone": "M1 CI and hygiene",
+   "title": "Run the corpus summary as a CI regression gate",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "testing",
+    "regression",
+    "area: ci",
+    "area: corpus",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-26"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "The corpus summary test already asserts that every vulnerable case is detected and every fixed case is clean. Make that visible as its own job.",
+   "steps": [
+    "Add a job running `cargo test -p soroban-zk-sentinel-corpus --test summary`.",
+    "Print the Markdown summary (with its self-authored notice) to the job log."
+   ],
+   "acceptance": [
+    "Job passes",
+    "The self-authored notice appears in the log"
+   ],
+   "files": [
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I019",
+   "key": "ci-docs-sync",
+   "milestone": "M1 CI and hygiene",
+   "title": "Fail CI when generated documents are out of date",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "reproducibility",
+    "area: ci",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-31"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "`docs/ISSUES_BACKLOG.md`, `scripts/create_issues.sh` and `docs/AUDIT_CHECKLIST.md` are generated. CI should regenerate them and fail on a diff.",
+   "steps": [
+    "Run `python3 scripts/render_backlog.py` and `ZKS_REGENERATE_DOCS=1 cargo test -p soroban-zk-sentinel-core --test checklist`.",
+    "Fail if `git diff --exit-code` shows changes."
+   ],
+   "acceptance": [
+    "A stale generated file makes the job fail (show a test PR)",
+    "Fresh files pass"
+   ],
+   "files": [
+    ".github/workflows/ci.yml"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I020",
+   "key": "ci-toolchain-pin",
+   "milestone": "M1 CI and hygiene",
+   "title": "Verify the pinned toolchain with rustup in CI",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "reproducibility",
+    "area: ci"
+   ],
+   "requirements": [
+    "NFR-05"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "`rust-toolchain.toml` was never exercised: the original verification used Ubuntu's packaged Rust 1.97.1. Prove the pinned channel installs and builds with rustup.",
+   "steps": [
+    "Use `rustup show` in CI to confirm the active toolchain matches the file.",
+    "If 1.97.1 is not available from rustup, propose the nearest stable release in the PR and update `rust-toolchain.toml` and docs together."
+   ],
+   "acceptance": [
+    "CI log shows the pinned toolchain from rustup",
+    "Docs state which toolchain source was verified"
+   ],
+   "files": [
+    "rust-toolchain.toml",
+    ".github/workflows/ci.yml",
+    "docs/STATUS.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I021",
+   "key": "ci-badges",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add README badges for workflows that pass",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "Add a CI status badge only after the workflow has run green on main. Do not add coverage, release or security badges for workflows that do not exist.",
+   "steps": [
+    "Add one badge that links to the workflow.",
+    "Verify it renders green."
+   ],
+   "acceptance": [
+    "Badge present and green",
+    "No badge for a workflow that does not exist"
+   ],
+   "files": [
+    "README.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I022",
+   "key": "precommit",
+   "milestone": "M1 CI and hygiene",
+   "title": "Add a pre-commit configuration for formatting and clippy",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "enhancement",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Provide an optional local hook so contributors catch formatting and lint errors before pushing.",
+   "steps": [
+    "Add `.pre-commit-config.yaml` with local hooks for `cargo fmt --all -- --check` and `cargo clippy`.",
+    "Document installation in CONTRIBUTING.md."
+   ],
+   "acceptance": [
+    "Hook runs locally and blocks a badly formatted commit",
+    "CONTRIBUTING.md documents it"
+   ],
+   "files": [
+    ".pre-commit-config.yaml",
+    "CONTRIBUTING.md"
+   ],
+   "avoid": "The hook must not modify files.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I023",
+   "key": "first-report-timing",
+   "milestone": "M1 CI and hygiene",
+   "title": "Measure and record time from clone to first report",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "benchmark",
+    "area: cli"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "FR-29 asks for a first report in under ten minutes. Only the check duration was measured so far, not install time.",
+   "steps": [
+    "Script clone, build and `check --crate-path examples/sample-registry` and time each step.",
+    "Record the numbers and the machine in `docs/STATUS.md`."
+   ],
+   "acceptance": [
+    "Measured timings with hardware recorded",
+    "The claim in docs matches the measurement"
+   ],
+   "files": [
+    "docs/STATUS.md",
+    "scripts/"
+   ],
+   "avoid": "Report measurements honestly even if they miss the target.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I024",
+   "key": "rule-registry",
+   "milestone": "M2 Reporting",
+   "title": "Add a central rule registry to core",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "refactor",
+    "area: reporting"
+   ],
+   "requirements": [
+    "FR-24",
+    "FR-25"
+   ],
+   "depends_on": [],
+   "summary": "Rule IDs are string constants spread over several crates. Add one registry (rule ID, title, class, requirement IDs, default fix hint) in core and a test that every known rule is registered.",
+   "steps": [
+    "Create `crates/core/src/rules.rs` with a static table.",
+    "Add a test in `corpus/tests/cases_metadata.rs` that every rule used by the checks and lint crates is in the table.",
+    "Do not change any existing rule ID or finding text."
+   ],
+   "acceptance": [
+    "Registry covers all 25 existing rules",
+    "The test fails if a rule constant is missing from the table",
+    "No change to report output"
+   ],
+   "files": [
+    "crates/core/src/rules.rs",
+    "crates/core/src/lib.rs",
+    "corpus/tests/cases_metadata.rs"
+   ],
+   "avoid": "Do not rename rules or change report text.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I025",
+   "key": "json-schema",
+   "milestone": "M2 Reporting",
+   "title": "Publish a JSON Schema for the findings report",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "documentation",
+    "area: reporting"
+   ],
+   "requirements": [
+    "FR-24",
+    "FR-31"
+   ],
+   "depends_on": [],
+   "summary": "Describe report schema 1.0.0 as `schema/report-1.0.0.json` so integrations can validate reports.",
+   "steps": [
+    "Write the schema to match `crates/core/src/report.rs` and `finding.rs`, including `additionalProperties: false`.",
+    "Document how it is versioned."
+   ],
+   "acceptance": [
+    "Schema file committed",
+    "It accepts a real report and rejects one with an unknown field"
+   ],
+   "files": [
+    "schema/report-1.0.0.json",
+    "docs/ARCHITECTURE.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I026",
+   "key": "json-schema-test",
+   "milestone": "M2 Reporting",
+   "title": "Validate real reports against the published schema in a test",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "testing",
+    "area: reporting",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-24"
+   ],
+   "depends_on": [
+    "ZKS-I025"
+   ],
+   "summary": "Make the schema a tested contract.",
+   "steps": [
+    "Generate a report with findings, checks and metadata in a test.",
+    "Validate it with the `jsonschema` dev-dependency.",
+    "Add a negative test with an unknown field and a wrong schema version."
+   ],
+   "acceptance": [
+    "Both tests pass",
+    "Schema drift fails the build"
+   ],
+   "files": [
+    "crates/core/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I027",
+   "key": "sarif-upload-test",
+   "milestone": "M2 Reporting",
+   "title": "Verify SARIF upload to GitHub code scanning",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "testing",
+    "area: reporting",
+    "area: ci"
+   ],
+   "requirements": [
+    "FR-24"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "The SARIF output validates against the official schema but was never uploaded to GitHub.",
+   "steps": [
+    "On a test repository, upload `zk-sentinel check --format sarif` output with the official upload action.",
+    "Record what GitHub accepts or rejects, with logs."
+   ],
+   "acceptance": [
+    "Upload result and logs linked in the PR",
+    "Any rejection is listed for the next issue"
+   ],
+   "files": [
+    "docs/STATUS.md"
+   ],
+   "avoid": "Use a test repository; do not upload results containing real vulnerabilities in third-party code.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I028",
+   "key": "sarif-fixes",
+   "milestone": "M2 Reporting",
+   "title": "Fix SARIF problems found by the GitHub upload",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "bug",
+    "area: reporting"
+   ],
+   "requirements": [
+    "FR-24"
+   ],
+   "depends_on": [
+    "ZKS-I027"
+   ],
+   "summary": "Apply whatever fixes the upload test found (locations, rule metadata, size limits).",
+   "steps": [
+    "Reproduce each rejection in a unit test first.",
+    "Fix it and keep the schema validation tests passing."
+   ],
+   "acceptance": [
+    "Upload succeeds",
+    "A regression test exists for each fix"
+   ],
+   "files": [
+    "crates/core/src/sarif.rs",
+    "crates/core/tests/render.rs"
+   ],
+   "avoid": "If the upload test found nothing, close this issue with a comment.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I029",
+   "key": "sarif-fingerprints",
+   "milestone": "M2 Reporting",
+   "title": "Add partialFingerprints to SARIF results",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "enhancement",
+    "area: reporting"
+   ],
+   "requirements": [
+    "FR-24"
+   ],
+   "depends_on": [
+    "ZKS-I027"
+   ],
+   "summary": "Stable fingerprints let GitHub de-duplicate alerts across runs.",
+   "steps": [
+    "Compute a stable hash from rule ID, file, and a normalised message (no line numbers).",
+    "Add the value under `partialFingerprints` and test determinism."
+   ],
+   "acceptance": [
+    "Fingerprint is identical across runs and unchanged when only line numbers move",
+    "Schema validation still passes"
+   ],
+   "files": [
+    "crates/core/src/sarif.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I030",
+   "key": "md-coverage-table",
+   "milestone": "M2 Reporting",
+   "title": "Add a coverage summary table to the Markdown report",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "enhancement",
+    "area: reporting",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-25"
+   ],
+   "depends_on": [],
+   "summary": "Show counts of executed, skipped and unsupported checks near the top of the report.",
+   "steps": [
+    "Add a small table before the detailed coverage section.",
+    "Add a test for counts and for the empty case."
+   ],
+   "acceptance": [
+    "Counts are correct",
+    "Report remains deterministic",
+    "Existing render tests still pass"
+   ],
+   "files": [
+    "crates/core/src/render.rs",
+    "crates/core/tests/render.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I031",
+   "key": "report-env",
+   "milestone": "M2 Reporting",
+   "title": "Record toolchain and dependency versions in report metadata",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "reproducibility",
+    "area: reporting"
+   ],
+   "requirements": [
+    "FR-25",
+    "FR-31"
+   ],
+   "depends_on": [],
+   "summary": "Reports state the Soroban SDK version as a constant. Also record the rustc version and a hash of `Cargo.lock` when available, without failing when they are not.",
+   "steps": [
+    "Add optional `assumptions` entries (never required).",
+    "Keep output deterministic for a given environment."
+   ],
+   "acceptance": [
+    "Entries appear when available",
+    "Missing values do not break reports"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs"
+   ],
+   "avoid": "Do not add timestamps; reports must stay reproducible.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I032",
+   "key": "list-rules",
+   "milestone": "M3 CLI and configuration",
+   "title": "Add `zk-sentinel rules` to list every rule",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: cli",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I024"
+   ],
+   "summary": "Print rule ID, title, class and requirement IDs from the registry.",
+   "steps": [
+    "Add the subcommand and an option for machine-readable JSON.",
+    "Test exit code and output."
+   ],
+   "acceptance": [
+    "Lists all registered rules",
+    "JSON output parses"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I033",
+   "key": "explain-rule",
+   "milestone": "M3 CLI and configuration",
+   "title": "Add `zk-sentinel explain <RULE-ID>`",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "feature",
+    "area: cli",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I032"
+   ],
+   "summary": "Show the description and fix hint for one rule, and the checklist items that cite it.",
+   "steps": [
+    "Look up the rule in the registry and the checklist.",
+    "Exit 2 with a clear message for unknown IDs."
+   ],
+   "acceptance": [
+    "Known rule prints details",
+    "Unknown rule exits 2"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I034",
+   "key": "exit-code-tests",
+   "milestone": "M3 CLI and configuration",
+   "title": "Add a test matrix for exit codes",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "testing",
+    "area: cli",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [],
+   "summary": "Exit codes 0, 1 and 2 are documented in the usage text. Test each documented path.",
+   "steps": [
+    "Add table-driven tests in `crates/cli/tests/cli.rs` covering each `--fail-on` level and each error class."
+   ],
+   "acceptance": [
+    "Every documented exit code is asserted",
+    "No production code changes"
+   ],
+   "files": [
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I035",
+   "key": "config-target-verifier",
+   "milestone": "M3 CLI and configuration",
+   "title": "Parse a [target.verifier] section in the configuration",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: cli",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-02",
+    "FR-29"
+   ],
+   "depends_on": [],
+   "summary": "Allow the config to name the verifier entrypoint and argument style so runtime checks can later be built without Rust code. This issue only parses and validates.",
+   "steps": [
+    "Add optional `[target.verifier]` with `function` (validated Soroban symbol) and `wasm` path fields.",
+    "Reuse the existing located-error mechanism (`file:line:column`).",
+    "Add valid, invalid, boundary and hostile-input tests."
+   ],
+   "acceptance": [
+    "Errors point at the offending line and column",
+    "Existing configs still parse"
+   ],
+   "files": [
+    "crates/core/src/config.rs",
+    "crates/core/tests/config.rs"
+   ],
+   "avoid": "No runtime behaviour in this issue.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I036",
+   "key": "config-target-pool",
+   "milestone": "M3 CLI and configuration",
+   "title": "Parse a [target.pool] section in the configuration",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: cli",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-02",
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I035"
+   ],
+   "summary": "Name the pool functions (deposit, withdraw, is_spent, balance) and an optional payout failure hook. Parsing and validation only.",
+   "steps": [
+    "Add `[target.pool]` fields with the existing defaults.",
+    "Validate function names with the same rule as `is_valid_function_name`."
+   ],
+   "acceptance": [
+    "Located errors for bad names",
+    "Defaults equal today's `PoolAbi::default()`"
+   ],
+   "files": [
+    "crates/core/src/config.rs",
+    "crates/core/tests/config.rs"
+   ],
+   "avoid": "No runtime behaviour in this issue.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I037",
+   "key": "config-recipient-encoding",
+   "milestone": "M3 CLI and configuration",
+   "title": "Make the recipient scalar encoding configurable",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "enhancement",
+    "area: pool",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-16"
+   ],
+   "depends_on": [
+    "ZKS-I036"
+   ],
+   "summary": "The pool target assumes recipient = sha256(xdr(address)) with the top three bits cleared. Add a named encoding option, keeping this as the default.",
+   "steps": [
+    "Add an enum of named encodings and a second encoding for tests.",
+    "Do not change the default behaviour."
+   ],
+   "acceptance": [
+    "Default output unchanged for the reference pool",
+    "A test with the second encoding passes"
+   ],
+   "files": [
+    "crates/checks/src/soroban_pool.rs",
+    "crates/core/src/config.rs"
+   ],
+   "avoid": "The reference and corpus pools must keep passing unchanged.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I038",
+   "key": "config-amount-encoding",
+   "milestone": "M3 CLI and configuration",
+   "title": "Make the amount scalar encoding configurable",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "enhancement",
+    "area: pool",
+    "area: soroban",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-16"
+   ],
+   "depends_on": [
+    "ZKS-I036"
+   ],
+   "summary": "Amounts are currently a big-endian u128 scalar. Add a named option with that default.",
+   "steps": [
+    "Add the option and one alternative encoding for tests."
+   ],
+   "acceptance": [
+    "Defaults unchanged",
+    "Alternative encoding tested"
+   ],
+   "files": [
+    "crates/corpus/src/factory.rs",
+    "crates/core/src/config.rs"
+   ],
+   "avoid": "Do not alter the toy prover.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I039",
+   "key": "config-fixture-section",
+   "milestone": "M3 CLI and configuration",
+   "title": "Parse a [fixture] section pointing at a valid-proof file",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "feature",
+    "area: cli",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [],
+   "summary": "Allow the config to name a JSON fixture file. Parsing only: the loader is a separate issue.",
+   "steps": [
+    "Add `[fixture] path` with located errors and tests."
+   ],
+   "acceptance": [
+    "Valid and invalid forms tested",
+    "Existing configs unaffected"
+   ],
+   "files": [
+    "crates/core/src/config.rs",
+    "crates/core/tests/config.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I040",
+   "key": "fixture-loader",
+   "milestone": "M3 CLI and configuration",
+   "title": "Load valid-proof fixtures from JSON with strict bounds",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: checks",
+    "security: medium"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I039"
+   ],
+   "summary": "Fixtures are data, never executable code. Define a JSON format (backend, proof hex, public inputs hex, protocol, source) and a loader that returns typed errors.",
+   "steps": [
+    "Bound file size and number of inputs.",
+    "Reject unknown fields and non-hex data.",
+    "Round-trip test with the toy prover output."
+   ],
+   "acceptance": [
+    "Hostile and oversize inputs return errors, never panics",
+    "Round trip passes"
+   ],
+   "files": [
+    "crates/checks/src/fixture.rs",
+    "crates/checks/src/lib.rs"
+   ],
+   "avoid": "No network access; no executable content.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I041",
+   "key": "fixture-docs",
+   "milestone": "M3 CLI and configuration",
+   "title": "Document the fixture JSON format with an example",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I040"
+   ],
+   "summary": "Describe each field with a complete example and the validation rules.",
+   "steps": [
+    "Add `docs/FIXTURES.md` using a real generated example."
+   ],
+   "acceptance": [
+    "Example parses with the loader (add a docs test)",
+    "Linked from HARNESS.md"
+   ],
+   "files": [
+    "docs/FIXTURES.md",
+    "docs/HARNESS.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I042",
+   "key": "config-schema-use",
+   "milestone": "M3 CLI and configuration",
+   "title": "Make binding checks consult the declared public-input schema",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "enhancement",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-02",
+    "FR-16"
+   ],
+   "depends_on": [],
+   "summary": "The config parses `[[public_inputs]]` bindings but the pool checks assume a fixed order. Make the checks use the declared bindings and record an unsupported reason for bindings they cannot exercise.",
+   "steps": [
+    "Pass the declared bindings into the pool check configuration.",
+    "Add a test where the schema omits recipient and expect a specific record."
+   ],
+   "acceptance": [
+    "Reference pool results unchanged",
+    "Schema without recipient yields an explicit finding or unsupported record"
+   ],
+   "files": [
+    "crates/checks/src/pool.rs",
+    "crates/core/src/config.rs"
+   ],
+   "avoid": "Keep today's behaviour when no schema is given.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I043",
+   "key": "config-docs",
+   "milestone": "M3 CLI and configuration",
+   "title": "Write docs/CONFIG.md describing every configuration key",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-02"
+   ],
+   "depends_on": [
+    "ZKS-I036",
+    "ZKS-I039"
+   ],
+   "summary": "Document each key, default, bound and error with examples. Wait for the target and fixture sections to land so the page is accurate.",
+   "steps": [
+    "List keys from `crates/core/src/config.rs`.",
+    "Add a docs test that the example config in the page parses."
+   ],
+   "acceptance": [
+    "Every key documented",
+    "Example config parses in a test"
+   ],
+   "files": [
+    "docs/CONFIG.md",
+    "crates/core/tests/docs.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I044",
+   "key": "wasm-doc",
+   "milestone": "M4 Wasm targets",
+   "title": "Document the Wasm toolchain setup",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "documentation",
+    "reproducibility",
+    "area: soroban",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-19"
+   ],
+   "depends_on": [],
+   "summary": "No Wasm build was possible in the original environment. Document how to install the `wasm32v1-none` target and the Stellar CLI, with versions.",
+   "steps": [
+    "Write steps for rustup and the Stellar CLI.",
+    "State exact tool versions verified."
+   ],
+   "acceptance": [
+    "Steps work on a clean machine (say which)",
+    "Linked from docs/HARNESS.md"
+   ],
+   "files": [
+    "docs/HARNESS.md",
+    "docs/WASM.md"
+   ],
+   "avoid": "Only document what you ran.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I045",
+   "key": "wasm-build-script",
+   "milestone": "M4 Wasm targets",
+   "title": "Add scripts/build_wasm.sh for the reference and corpus contracts",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-19"
+   ],
+   "depends_on": [
+    "ZKS-I044"
+   ],
+   "summary": "Build the reference verifier, reference pool and corpus contracts to Wasm reproducibly.",
+   "steps": [
+    "Script must be idempotent and print tool versions.",
+    "Output goes to `target/wasm/`."
+   ],
+   "acceptance": [
+    "Script produces .wasm files",
+    "Running twice gives byte-identical output (or the difference is documented)"
+   ],
+   "files": [
+    "scripts/build_wasm.sh"
+   ],
+   "avoid": "Do not change any contract source.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I046",
+   "key": "wasm-verifier-target",
+   "milestone": "M4 Wasm targets",
+   "title": "Create SorobanContractTarget from Wasm bytes",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: soroban",
+    "area: checks"
+   ],
+   "requirements": [
+    "FR-19",
+    "FR-20"
+   ],
+   "depends_on": [
+    "ZKS-I045"
+   ],
+   "summary": "Allow targets to register a contract from Wasm bytes. Keep the native constructor.",
+   "steps": [
+    "Add a second constructor taking Wasm bytes and constructor arguments.",
+    "Reject empty or oversize input with a typed error."
+   ],
+   "acceptance": [
+    "The reference verifier campaign runs on Wasm",
+    "Native path unchanged"
+   ],
+   "files": [
+    "crates/checks/src/target.rs"
+   ],
+   "avoid": "No behaviour change for existing callers.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I047",
+   "key": "wasm-parity-test",
+   "milestone": "M4 Wasm targets",
+   "title": "Test that native and Wasm runs give the same findings",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "testing",
+    "regression",
+    "area: soroban",
+    "security: false-positive"
+   ],
+   "requirements": [
+    "FR-19"
+   ],
+   "depends_on": [
+    "ZKS-I046"
+   ],
+   "summary": "Run the verifier campaign on both builds of the reference verifier and a few corpus verifiers and compare rule IDs.",
+   "steps": [
+    "Add a test that skips with a clear message when Wasm files are missing."
+   ],
+   "acceptance": [
+    "Findings match for the chosen cases",
+    "Any difference is documented as an issue"
+   ],
+   "files": [
+    "crates/checks/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I048",
+   "key": "wasm-pool-target",
+   "milestone": "M4 Wasm targets",
+   "title": "Create SorobanPoolTarget from Wasm bytes",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: soroban",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-19"
+   ],
+   "depends_on": [
+    "ZKS-I046"
+   ],
+   "summary": "Same as the verifier issue, for the pool and its payout hook.",
+   "steps": [
+    "Add a Wasm constructor path; keep the native one."
+   ],
+   "acceptance": [
+    "Pool checks run on Wasm builds of the reference pool",
+    "Native path unchanged"
+   ],
+   "files": [
+    "crates/checks/src/soroban_pool.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I049",
+   "key": "wasm-classification",
+   "milestone": "M4 Wasm targets",
+   "title": "Verify panic versus host-trap classification on Wasm",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "testing",
+    "regression",
+    "area: soroban",
+    "security: false-positive"
+   ],
+   "requirements": [
+    "FR-05"
+   ],
+   "depends_on": [
+    "ZKS-I046"
+   ],
+   "summary": "Native mode needed diagnostic events and panic messages to tell a Rust panic from a host trap. Wasm traps surface differently (`WasmVm` errors).",
+   "steps": [
+    "Write tests with a contract that panics and one that triggers a host crypto error, built to Wasm.",
+    "Adjust `classify_error` only if tests show misclassification."
+   ],
+   "acceptance": [
+    "Both cases classified correctly on Wasm",
+    "No change to native classification"
+   ],
+   "files": [
+    "crates/checks/src/target.rs",
+    "crates/checks/tests/"
+   ],
+   "avoid": "A change here can create false positives; keep every existing test green.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I050",
+   "key": "wasm-budget",
+   "milestone": "M4 Wasm targets",
+   "title": "Measure budgets on Wasm and update the caveat",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "benchmark",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-19",
+    "FR-20"
+   ],
+   "depends_on": [
+    "ZKS-I046",
+    "ZKS-I048"
+   ],
+   "summary": "Native measurements omit VM costs. With Wasm targets, report Wasm figures and adjust the caveat text accordingly.",
+   "steps": [
+    "Add a mode flag to the budget checks.",
+    "Update `MEASUREMENT_CAVEAT` only when Wasm is used."
+   ],
+   "acceptance": [
+    "Wasm figures exceed native for the same operation (record both)",
+    "Caveat text matches the mode"
+   ],
+   "files": [
+    "crates/checks/src/budget.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I051",
+   "key": "wasm-budget-baseline",
+   "milestone": "M4 Wasm targets",
+   "title": "Record native versus Wasm resource numbers in the docs",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "benchmark",
+    "documentation"
+   ],
+   "requirements": [
+    "FR-19"
+   ],
+   "depends_on": [
+    "ZKS-I050"
+   ],
+   "summary": "Publish the measured numbers with method, machine and versions.",
+   "steps": [
+    "Add a table to `docs/STATUS.md` or a new `docs/BENCHMARKS.md`."
+   ],
+   "acceptance": [
+    "Numbers reproducible with a documented command"
+   ],
+   "files": [
+    "docs/BENCHMARKS.md"
+   ],
+   "avoid": "No extrapolated or estimated numbers.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I052",
+   "key": "wasm-corpus",
+   "milestone": "M4 Wasm targets",
+   "title": "Run the corpus summary against Wasm builds",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P2",
+    "testing",
+    "area: corpus",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-26"
+   ],
+   "depends_on": [
+    "ZKS-I048",
+    "ZKS-I047"
+   ],
+   "summary": "Check that all 20 vulnerable cases are still detected and fixed variants stay clean when contracts run as Wasm.",
+   "steps": [
+    "Add a Wasm mode to the corpus runner.",
+    "Document any case that behaves differently."
+   ],
+   "acceptance": [
+    "Summary passes in both modes or differences are filed as issues"
+   ],
+   "files": [
+    "corpus/src/runner.rs",
+    "corpus/tests/summary.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I053",
+   "key": "cli-wasm-verifier",
+   "milestone": "M4 Wasm targets",
+   "title": "CLI: build the verifier target from the configuration and a Wasm file",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P1",
+    "feature",
+    "area: cli",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-29",
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I035",
+    "ZKS-I046",
+    "ZKS-I040"
+   ],
+   "summary": "Let `zk-sentinel check` run the verifier campaign on a user's Wasm contract using the config and a fixture file.",
+   "steps": [
+    "Add flags for the fixture and wasm path overrides.",
+    "Return exit code 2 with a clear message for missing files.",
+    "Add an end-to-end test using the reference verifier Wasm."
+   ],
+   "acceptance": [
+    "Campaign runs without writing Rust",
+    "Errors are located and typed"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "Keep the static-only behaviour when no target is configured.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I054",
+   "key": "cli-wasm-pool",
+   "milestone": "M4 Wasm targets",
+   "title": "CLI: build the pool target from the configuration and a Wasm file",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P1",
+    "feature",
+    "area: cli",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I036",
+    "ZKS-I048",
+    "ZKS-I053"
+   ],
+   "summary": "Same for pool checks, including the optional payout failure hook.",
+   "steps": [
+    "Build the proof factory from the fixture's circuit description or reject clearly if absent."
+   ],
+   "acceptance": [
+    "Pool checks run from the CLI on the reference pool Wasm"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I055",
+   "key": "cli-runtime-records",
+   "milestone": "M4 Wasm targets",
+   "title": "CLI: replace the 'runtime campaigns skipped' record when a target is given",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "enhancement",
+    "area: cli",
+    "area: reporting"
+   ],
+   "requirements": [
+    "FR-25"
+   ],
+   "depends_on": [
+    "ZKS-I053"
+   ],
+   "summary": "The report always lists runtime campaigns as skipped. When a target runs, the record must say what ran.",
+   "steps": [
+    "Only add the skipped record when no runtime target was used."
+   ],
+   "acceptance": [
+    "Reports with a runtime target contain no skipped runtime-campaigns record",
+    "Reports without one still do"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I056",
+   "key": "uh-research-version",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Research: UltraHonk verifier source, tag, license and tool versions",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [],
+   "summary": "Read yugocabrio/rs-soroban-ultrahonk at a pinned tag and the Noir and bb versions it targets; record the license.",
+   "steps": [
+    "Pin a tag or commit.",
+    "List the Noir, nargo and bb versions it expects.",
+    "Record the license and whether it can be a dev-dependency.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence for every fact",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I057",
+   "key": "uh-research-proof",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Research: UltraHonk proof layout and sizes",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I056"
+   ],
+   "summary": "Document the exact proof byte layout, field and curve, and fixed or variable sizes.",
+   "steps": [
+    "Cite files and line ranges from the pinned tag.",
+    "Mark each fact High, Medium or Low confidence.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence for every fact",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I058",
+   "key": "uh-research-inputs",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Research: UltraHonk public-input order and canonical encoding",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I056"
+   ],
+   "summary": "Document how public inputs are ordered and encoded, and what the verifier does with non-canonical values.",
+   "steps": [
+    "Cite source and tests.",
+    "Note the scalar field modulus.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence for every fact",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I059",
+   "key": "uh-research-vk",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Research: UltraHonk verification key layout and canonical form",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I056"
+   ],
+   "summary": "Document the verifying key layout and define a canonical byte form for fingerprinting.",
+   "steps": [
+    "Propose a fingerprint domain tag in the style of the Groth16 one.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence for every fact",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I060",
+   "key": "uh-research-protocol",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Research: protocol host functions and cost of UltraHonk verification",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I056"
+   ],
+   "summary": "List the host functions used and the protocol version needed; note budget implications.",
+   "steps": [
+    "Cite CAPs or implementation; do not estimate costs without measuring.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence for every fact",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I061",
+   "key": "uh-research-tooling",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Research: reproducible generation of UltraHonk test proofs",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I056"
+   ],
+   "summary": "Find pinned nargo and bb versions and commands that produce a small deterministic test proof, or identify a public upstream vector with its license.",
+   "steps": [
+    "Record commands, versions and hashes of outputs.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence for every fact",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I062",
+   "key": "uh-crate",
+   "milestone": "M5 UltraHonk backend",
+   "title": "Create the adapters/ultrahonk crate skeleton",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I056"
+   ],
+   "summary": "Add an empty adapter crate wired into the workspace whose capabilities are all reported as unsupported.",
+   "steps": [
+    "Add the crate and register it in the workspace.",
+    "Implement `ProofAdapter` returning explicit unsupported results.",
+    "Add one test asserting that nothing is silently skipped."
+   ],
+   "acceptance": [
+    "Workspace builds",
+    "All mutation kinds are returned as unsupported"
+   ],
+   "files": [
+    "adapters/ultrahonk/",
+    "Cargo.toml"
+   ],
+   "avoid": "No parsing logic yet.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I063",
+   "key": "uh-proof-layout",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: proof layout and encoding validation",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: cryptography"
+   ],
+   "requirements": [
+    "FR-03",
+    "FR-05"
+   ],
+   "depends_on": [
+    "ZKS-I057",
+    "ZKS-I062"
+   ],
+   "summary": "Implement the layout and strict validation using only facts recorded in the ledger.",
+   "steps": [
+    "Add positive, negative, boundary and hostile-input tests."
+   ],
+   "acceptance": [
+    "Real fixture validates",
+    "Malformed inputs return errors, never panics"
+   ],
+   "files": [
+    "adapters/ultrahonk/src/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I064",
+   "key": "uh-inputs",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: scalar modulus and public-input size",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: cryptography"
+   ],
+   "requirements": [
+    "FR-06"
+   ],
+   "depends_on": [
+    "ZKS-I058",
+    "ZKS-I062"
+   ],
+   "summary": "Expose the modulus and element size so public-input mutations can run.",
+   "steps": [
+    "Add known-answer tests for the modulus."
+   ],
+   "acceptance": [
+    "Modulus matches the research ledger",
+    "Planners produce boundary mutations"
+   ],
+   "files": [
+    "adapters/ultrahonk/src/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I065",
+   "key": "uh-mutations",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: supported mutations and the explicit unsupported list",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-05"
+   ],
+   "depends_on": [
+    "ZKS-I063"
+   ],
+   "summary": "Support mutations that are meaningful for the format (bit flips, truncation, extension) and return the rest as unsupported with reasons.",
+   "steps": [
+    "Do not apply a generic byte mutation where the format makes it meaningless."
+   ],
+   "acceptance": [
+    "Each unsupported kind has a reason",
+    "Determinism test passes"
+   ],
+   "files": [
+    "adapters/ultrahonk/src/"
+   ],
+   "avoid": "Never skip a mutation silently.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I066",
+   "key": "uh-vk",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: key parsing and fingerprint",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: cryptography"
+   ],
+   "requirements": [
+    "FR-15"
+   ],
+   "depends_on": [
+    "ZKS-I059",
+    "ZKS-I062"
+   ],
+   "summary": "Parse the key strictly and implement the fingerprint from the research.",
+   "steps": [
+    "Add known-answer tests for the fingerprint."
+   ],
+   "acceptance": [
+    "Fingerprint is deterministic",
+    "Malformed keys return errors"
+   ],
+   "files": [
+    "adapters/ultrahonk/src/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I067",
+   "key": "uh-fixture-script",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: reproducible fixture generation script",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P2",
+    "reproducibility",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I061",
+    "ZKS-I062"
+   ],
+   "summary": "Add a script that generates the valid proof and key with pinned tool versions and prints their hashes.",
+   "steps": [
+    "Script must fail loudly if tool versions differ."
+   ],
+   "acceptance": [
+    "Two runs give identical hashes (or differences are explained)"
+   ],
+   "files": [
+    "scripts/",
+    "adapters/ultrahonk/"
+   ],
+   "avoid": "The script must not download anything unpinned.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I068",
+   "key": "uh-fixture-data",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: commit the fixture with provenance metadata",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "testing",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I067"
+   ],
+   "summary": "Store the fixture as data with tool versions, circuit hash and license.",
+   "steps": [
+    "Add a loader test that checks the metadata fields."
+   ],
+   "acceptance": [
+    "Fixture and metadata committed",
+    "No secrets"
+   ],
+   "files": [
+    "adapters/ultrahonk/tests/data/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I069",
+   "key": "uh-verifier-target",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: register the upstream verifier in the test environment",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P2",
+    "feature",
+    "area: soroban",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I060",
+    "ZKS-I068"
+   ],
+   "summary": "Use the upstream verifier as a dev-dependency (license permitting) and expose it as a target.",
+   "steps": [
+    "Pin the exact version in `Cargo.lock`."
+   ],
+   "acceptance": [
+    "Target built in tests",
+    "License recorded"
+   ],
+   "files": [
+    "adapters/ultrahonk/",
+    "crates/checks/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I070",
+   "key": "uh-baseline-test",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: valid-proof baseline through Soroban",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "testing",
+    "area: verifier",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I069",
+    "ZKS-I063"
+   ],
+   "summary": "Assert the valid fixture is accepted through real Soroban invocation before any mutation.",
+   "steps": [
+    "A reject-all stub must fail this test."
+   ],
+   "acceptance": [
+    "Valid proof accepted",
+    "Rejecting target produces only a baseline finding"
+   ],
+   "files": [
+    "adapters/ultrahonk/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I071",
+   "key": "uh-campaign-test",
+   "milestone": "M5 UltraHonk backend",
+   "title": "UltraHonk: mutation campaign sanity test",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "testing",
+    "area: verifier",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-05",
+    "FR-06"
+   ],
+   "depends_on": [
+    "ZKS-I070",
+    "ZKS-I065"
+   ],
+   "summary": "Run the campaign against the upstream verifier and assert it reports no findings, and that an accept-all stub is detected.",
+   "steps": [
+    "Record any unsupported mutation kinds in the output."
+   ],
+   "acceptance": [
+    "No findings on the real verifier",
+    "Accept-all stub detected"
+   ],
+   "files": [
+    "adapters/ultrahonk/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I072",
+   "key": "uh-cli",
+   "milestone": "M5 UltraHonk backend",
+   "title": "CLI: select the UltraHonk adapter from the configuration",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: cli"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I063"
+   ],
+   "summary": "Remove the 'no adapter' unsupported record for `backend = \"ultrahonk\"` where the adapter now exists.",
+   "steps": [
+    "Update the CLI adapter selection and its tests."
+   ],
+   "acceptance": [
+    "ultrahonk config runs the available checks",
+    "Missing features stay reported as unsupported"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I073",
+   "key": "rz-research-version",
+   "milestone": "M6 RISC Zero backend",
+   "title": "Research: RISC Zero Groth16 verifier source, tag and license",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [],
+   "summary": "Read NethermindEth/stellar-risc0-verifier at a pinned tag; record license and compatibility.",
+   "steps": [
+    "Pin a tag or commit.",
+    "Record the license.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I074",
+   "key": "rz-research-seal",
+   "milestone": "M6 RISC Zero backend",
+   "title": "Research: RISC Zero seal, journal and image ID formats",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I073"
+   ],
+   "summary": "Document encodings, sizes and canonical forms.",
+   "steps": [
+    "Cite files and tests.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I075",
+   "key": "rz-research-claim",
+   "milestone": "M6 RISC Zero backend",
+   "title": "Research: claim digest, control root and public inputs",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I073"
+   ],
+   "summary": "Document how the claim and control values become public inputs.",
+   "steps": [
+    "Cite source; mark confidence.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I076",
+   "key": "rz-research-tooling",
+   "milestone": "M6 RISC Zero backend",
+   "title": "Research: reproducible generation of RISC Zero test receipts",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "area: verifier",
+    "area: cryptography",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I073"
+   ],
+   "summary": "Find pinned tool versions and commands for a small deterministic receipt, or a licensed public vector.",
+   "steps": [
+    "Record versions and output hashes.",
+    "Add the result to `docs/RESEARCH_LEDGER.md`; change no code."
+   ],
+   "acceptance": [
+    "Ledger section with source, version or commit, access date, claim and confidence",
+    "Open questions listed"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only: no code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I077",
+   "key": "rz-crate",
+   "milestone": "M6 RISC Zero backend",
+   "title": "Create the adapters/risc0-groth16 crate skeleton",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I073"
+   ],
+   "summary": "Empty adapter crate returning explicit unsupported results.",
+   "steps": [
+    "Same pattern as the UltraHonk skeleton."
+   ],
+   "acceptance": [
+    "Workspace builds",
+    "Nothing skipped silently"
+   ],
+   "files": [
+    "adapters/risc0-groth16/",
+    "Cargo.toml"
+   ],
+   "avoid": "No parsing logic yet.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I078",
+   "key": "rz-seal-layout",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: seal layout and encoding validation",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: cryptography"
+   ],
+   "requirements": [
+    "FR-03",
+    "FR-05"
+   ],
+   "depends_on": [
+    "ZKS-I074",
+    "ZKS-I077"
+   ],
+   "summary": "Implement strict validation from ledger facts; reuse BN254 helpers where encodings match.",
+   "steps": [
+    "Positive, negative, boundary and hostile-input tests."
+   ],
+   "acceptance": [
+    "Real receipt validates",
+    "Malformed input returns errors"
+   ],
+   "files": [
+    "adapters/risc0-groth16/src/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I079",
+   "key": "rz-inputs",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: public inputs (claim) encoding and size",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: cryptography"
+   ],
+   "requirements": [
+    "FR-06"
+   ],
+   "depends_on": [
+    "ZKS-I075",
+    "ZKS-I077"
+   ],
+   "summary": "Expose the input encoding and modulus so input mutations can run.",
+   "steps": [
+    "Known-answer tests."
+   ],
+   "acceptance": [
+    "Matches the ledger",
+    "Planners produce mutations"
+   ],
+   "files": [
+    "adapters/risc0-groth16/src/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I080",
+   "key": "rz-mutations",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: supported mutations and the explicit unsupported list",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: verifier",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-05"
+   ],
+   "depends_on": [
+    "ZKS-I078"
+   ],
+   "summary": "Only meaningful mutations; everything else unsupported with a reason.",
+   "steps": [
+    "Determinism test."
+   ],
+   "acceptance": [
+    "Each unsupported kind has a reason"
+   ],
+   "files": [
+    "adapters/risc0-groth16/src/"
+   ],
+   "avoid": "Never skip a mutation silently.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I081",
+   "key": "rz-fixture",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: reproducible fixture and provenance",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P2",
+    "reproducibility",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I076",
+    "ZKS-I077"
+   ],
+   "summary": "Generate or import a valid receipt with pinned versions; commit it as data with provenance and license.",
+   "steps": [
+    "Script fails if versions differ."
+   ],
+   "acceptance": [
+    "Fixture and metadata committed"
+   ],
+   "files": [
+    "scripts/",
+    "adapters/risc0-groth16/tests/data/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I082",
+   "key": "rz-verifier-target",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: register the upstream verifier in the test environment",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P2",
+    "feature",
+    "area: soroban",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I073",
+    "ZKS-I081"
+   ],
+   "summary": "Use the upstream verifier as a dev-dependency and expose it as a target.",
+   "steps": [
+    "Pin the exact version."
+   ],
+   "acceptance": [
+    "Target works in tests",
+    "License recorded"
+   ],
+   "files": [
+    "adapters/risc0-groth16/",
+    "crates/checks/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I083",
+   "key": "rz-baseline-test",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: valid-receipt baseline through Soroban",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "testing",
+    "area: verifier",
+    "area: soroban"
+   ],
+   "requirements": [
+    "FR-04"
+   ],
+   "depends_on": [
+    "ZKS-I082",
+    "ZKS-I078"
+   ],
+   "summary": "Assert acceptance of the valid receipt before any mutation.",
+   "steps": [
+    "A reject-all stub must fail this test."
+   ],
+   "acceptance": [
+    "Valid receipt accepted"
+   ],
+   "files": [
+    "adapters/risc0-groth16/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I084",
+   "key": "rz-campaign-test",
+   "milestone": "M6 RISC Zero backend",
+   "title": "RISC Zero: mutation campaign sanity test",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "testing",
+    "area: verifier",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-05",
+    "FR-06"
+   ],
+   "depends_on": [
+    "ZKS-I083",
+    "ZKS-I080",
+    "ZKS-I079"
+   ],
+   "summary": "No findings on the real verifier; accept-all stub detected.",
+   "steps": [
+    "Record unsupported kinds."
+   ],
+   "acceptance": [
+    "Expected results"
+   ],
+   "files": [
+    "adapters/risc0-groth16/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I085",
+   "key": "rz-cli",
+   "milestone": "M6 RISC Zero backend",
+   "title": "CLI: select the RISC Zero adapter from the configuration",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: cli"
+   ],
+   "requirements": [
+    "FR-29"
+   ],
+   "depends_on": [
+    "ZKS-I078"
+   ],
+   "summary": "Remove the 'no adapter' record for `risc0-groth16` where the adapter now exists.",
+   "steps": [
+    "Update selection and tests."
+   ],
+   "acceptance": [
+    "Config runs available checks"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "crates/cli/tests/cli.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I086",
+   "key": "conf-extract",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Extract a reusable verifier conformance function",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "refactor",
+    "testing",
+    "area: checks"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [],
+   "summary": "The Groth16 campaign tests check properties any backend should satisfy. Extract them into one function taking an adapter, a target and a fixture.",
+   "steps": [
+    "Create the function in `crates/checks/tests/support/` or a public `conformance` module.",
+    "Keep all existing tests passing and unchanged in meaning."
+   ],
+   "acceptance": [
+    "Groth16 tests call the shared function",
+    "No test is weakened"
+   ],
+   "files": [
+    "crates/checks/"
+   ],
+   "avoid": "Do not weaken or delete any existing assertion.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I087",
+   "key": "conf-groth16",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Run the conformance function for Groth16",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "testing",
+    "area: groth16",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I086"
+   ],
+   "summary": "Wire Groth16 into the shared function.",
+   "steps": [
+    "One test per property, named after the property."
+   ],
+   "acceptance": [
+    "All properties pass"
+   ],
+   "files": [
+    "crates/checks/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I088",
+   "key": "conf-unsupported",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Conformance: assert that unsupported checks are reported, never hidden",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "testing",
+    "area: checks",
+    "security: false-negative",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-03",
+    "FR-25"
+   ],
+   "depends_on": [
+    "ZKS-I086"
+   ],
+   "summary": "Add a conformance property: an adapter that cannot support a check must yield an unsupported record.",
+   "steps": [
+    "Use a stub adapter with no scalar modulus."
+   ],
+   "acceptance": [
+    "Property passes for Groth16 and the stub"
+   ],
+   "files": [
+    "crates/checks/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I089",
+   "key": "conf-uh",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Conformance: UltraHonk",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "testing",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I086",
+    "ZKS-I071"
+   ],
+   "summary": "Plug the UltraHonk adapter into the suite.",
+   "steps": [
+    "One line of wiring plus any documented exceptions."
+   ],
+   "acceptance": [
+    "Suite passes"
+   ],
+   "files": [
+    "crates/checks/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I090",
+   "key": "conf-rz",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Conformance: RISC Zero",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "testing",
+    "area: verifier"
+   ],
+   "requirements": [
+    "FR-03"
+   ],
+   "depends_on": [
+    "ZKS-I086",
+    "ZKS-I084"
+   ],
+   "summary": "Plug the RISC Zero adapter into the suite.",
+   "steps": [
+    "Wiring plus documented exceptions."
+   ],
+   "acceptance": [
+    "Suite passes"
+   ],
+   "files": [
+    "crates/checks/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I091",
+   "key": "coverage-tooling",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Document and script line-coverage measurement",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "coverage",
+    "reproducibility",
+    "area: ci"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [
+    "ZKS-I013"
+   ],
+   "summary": "Add instructions and a script using `cargo-llvm-cov` (or equivalent) so coverage is measured the same way by everyone.",
+   "steps": [
+    "Pin the tool version.",
+    "Do not add a coverage badge."
+   ],
+   "acceptance": [
+    "Script prints per-crate coverage",
+    "Documented in CONTRIBUTING.md"
+   ],
+   "files": [
+    "scripts/coverage.sh",
+    "CONTRIBUTING.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I092",
+   "key": "coverage-baseline",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Record the baseline coverage per crate",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "coverage",
+    "documentation"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [
+    "ZKS-I091"
+   ],
+   "summary": "Publish the first numbers with method and date.",
+   "steps": [
+    "Add a table to `docs/STATUS.md`."
+   ],
+   "acceptance": [
+    "Numbers reproducible with the script"
+   ],
+   "files": [
+    "docs/STATUS.md"
+   ],
+   "avoid": "Report measured numbers only.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I093",
+   "key": "coverage-gaps-lint",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Add tests for the least-covered paths in the lint crate",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "coverage",
+    "testing",
+    "area: static-analysis"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [
+    "ZKS-I092"
+   ],
+   "summary": "Find uncovered branches in `crates/lint` and add tests; no production changes except bug fixes found by the new tests.",
+   "steps": [
+    "List uncovered lines in the PR."
+   ],
+   "acceptance": [
+    "Coverage increases",
+    "Every new test asserts behaviour"
+   ],
+   "files": [
+    "crates/lint/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I094",
+   "key": "coverage-gaps-checks",
+   "milestone": "M7 Conformance and coverage",
+   "title": "Add tests for the least-covered paths in the checks crate",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "coverage",
+    "testing",
+    "area: checks"
+   ],
+   "requirements": [
+    "FR-05"
+   ],
+   "depends_on": [
+    "ZKS-I092"
+   ],
+   "summary": "Same for `crates/checks`.",
+   "steps": [
+    "List uncovered lines in the PR."
+   ],
+   "acceptance": [
+    "Coverage increases"
+   ],
+   "files": [
+    "crates/checks/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I095",
+   "key": "toy-chain-ids",
+   "milestone": "M8 Check gaps",
+   "title": "Toy prover: circuit shape with chain and contract identifier inputs",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: groth16",
+    "area: cryptography"
+   ],
+   "requirements": [
+    "FR-16"
+   ],
+   "depends_on": [],
+   "summary": "Add a circuit shape whose public inputs include a chain id and a contract id, bound by constraints, for testing replay across contexts.",
+   "steps": [
+    "Extend `CircuitShape` without changing existing shapes.",
+    "Add valid-proof and verification tests."
+   ],
+   "acceptance": [
+    "Existing shapes and tests unchanged",
+    "New shape verifies natively"
+   ],
+   "files": [
+    "adapters/groth16-bn254/src/prover.rs",
+    "adapters/groth16-bn254/tests/adapter.rs"
+   ],
+   "avoid": "This is a test circuit, not a real one; say so in the PR.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I096",
+   "key": "factory-context",
+   "milestone": "M8 Check gaps",
+   "title": "ProofFactory carries chain and contract context",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "refactor",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-16"
+   ],
+   "depends_on": [
+    "ZKS-I095"
+   ],
+   "summary": "Extend the factory interface so proofs can be generated for a chosen chain and contract id, with defaults that keep existing behaviour.",
+   "steps": [
+    "Add an optional context parameter or a builder; update callers mechanically."
+   ],
+   "acceptance": [
+    "All existing tests pass unchanged",
+    "New context path tested"
+   ],
+   "files": [
+    "crates/checks/src/pool.rs",
+    "corpus/src/factory.rs"
+   ],
+   "avoid": "No behaviour change when no context is supplied.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I097",
+   "key": "chain-binding-check",
+   "milestone": "M8 Check gaps",
+   "title": "Check chain identifier binding",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: pool",
+    "security: false-negative"
+   ],
+   "requirements": [
+    "FR-16"
+   ],
+   "depends_on": [
+    "ZKS-I096",
+    "ZKS-I042"
+   ],
+   "summary": "Replay a valid withdrawal under a different chain id and require rejection. Record unsupported when the schema declares no chain id.",
+   "steps": [
+    "Replace the unsupported record with a real check when the schema declares `chain_id`."
+   ],
+   "acceptance": [
+    "Rejected on the reference pool",
+    "Detected on a flawed fake",
+    "Unsupported record remains when undeclared"
+   ],
+   "files": [
+    "crates/checks/src/pool.rs",
+    "crates/checks/tests/pool.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I098",
+   "key": "contract-binding-check",
+   "milestone": "M8 Check gaps",
+   "title": "Check contract identifier binding",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "feature",
+    "area: pool",
+    "security: false-negative"
+   ],
+   "requirements": [
+    "FR-16"
+   ],
+   "depends_on": [
+    "ZKS-I096",
+    "ZKS-I042"
+   ],
+   "summary": "Same for the contract id.",
+   "steps": [
+    "Mirror the chain-id check."
+   ],
+   "acceptance": [
+    "Same acceptance as the chain-id check"
+   ],
+   "files": [
+    "crates/checks/src/pool.rs",
+    "crates/checks/tests/pool.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I099",
+   "key": "corpus-chain-case",
+   "milestone": "M8 Check gaps",
+   "title": "Corpus case: pool ignores the chain identifier",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: corpus"
+   ],
+   "requirements": [
+    "FR-26"
+   ],
+   "depends_on": [
+    "ZKS-I097"
+   ],
+   "summary": "Add case ZKS-C021 with exploit and kit tests and a fixed variant.",
+   "steps": [
+    "Follow the corpus contribution steps in CONTRIBUTING.md."
+   ],
+   "acceptance": [
+    "Exploit and kit tests pass",
+    "Fixed variant has no findings"
+   ],
+   "files": [
+    "corpus/"
+   ],
+   "avoid": "Prefer synthetic cases; no live vulnerabilities.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I100",
+   "key": "corpus-contract-case",
+   "milestone": "M8 Check gaps",
+   "title": "Corpus case: pool ignores the contract identifier",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: corpus"
+   ],
+   "requirements": [
+    "FR-26"
+   ],
+   "depends_on": [
+    "ZKS-I098",
+    "ZKS-I099"
+   ],
+   "summary": "Add the next case after the chain-id one.",
+   "steps": [
+    "Same steps."
+   ],
+   "acceptance": [
+    "Exploit and kit tests pass"
+   ],
+   "files": [
+    "corpus/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I101",
+   "key": "accounting-model",
+   "milestone": "M8 Check gaps",
+   "title": "Write the pool conservation model",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "research",
+    "documentation",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-14"
+   ],
+   "depends_on": [],
+   "summary": "Define precisely what 'total out never exceeds total in' means for the toy pool and which operations are in scope.",
+   "steps": [
+    "Write `docs/ACCOUNTING.md` with the model and its limits."
+   ],
+   "acceptance": [
+    "Model reviewed by a maintainer"
+   ],
+   "files": [
+    "docs/ACCOUNTING.md"
+   ],
+   "avoid": "No code changes.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I102",
+   "key": "accounting-test",
+   "milestone": "M8 Check gaps",
+   "title": "Randomized accounting property test",
+   "labels": [
+    "difficulty: Hard",
+    "Priority: P2",
+    "testing",
+    "area: pool",
+    "security: false-negative"
+   ],
+   "requirements": [
+    "FR-14"
+   ],
+   "depends_on": [
+    "ZKS-I101"
+   ],
+   "summary": "Seeded, bounded random sequences of deposits and withdrawals against the reference pool, asserting conservation.",
+   "steps": [
+    "Record the seed in every failure message.",
+    "Bound sequence length."
+   ],
+   "acceptance": [
+    "Passes on the reference pool",
+    "Seed reproduces a failure"
+   ],
+   "files": [
+    "crates/checks/tests/",
+    "reference/"
+   ],
+   "avoid": "Do not change the reference pool unless a test exposes a real bug (file it separately).",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I103",
+   "key": "corpus-accounting-case",
+   "milestone": "M8 Check gaps",
+   "title": "Corpus case: pool can pay out more than was deposited",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P3",
+    "feature",
+    "area: corpus"
+   ],
+   "requirements": [
+    "FR-26",
+    "FR-14"
+   ],
+   "depends_on": [
+    "ZKS-I102"
+   ],
+   "summary": "Add a flawed pool that violates conservation, detected by the accounting test.",
+   "steps": [
+    "Add exploit and kit tests."
+   ],
+   "acceptance": [
+    "Detected on vulnerable, clean on fixed"
+   ],
+   "files": [
+    "corpus/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I104",
+   "key": "upgrade-lint-research",
+   "milestone": "M8 Check gaps",
+   "title": "Research: patterns for upgrade and key-rotation guardrails",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "research",
+    "area: static-analysis",
+    "security: threat-model"
+   ],
+   "requirements": [
+    "FR-17"
+   ],
+   "depends_on": [],
+   "summary": "List common guardrail patterns in Soroban contracts (timelock, multisig, two-step transfer) and how a syntactic lint could recognise them.",
+   "steps": [
+    "Cite real contracts or docs; no code changes."
+   ],
+   "acceptance": [
+    "Pattern list with sources and known false-positive risks"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I105",
+   "key": "upgrade-lint",
+   "milestone": "M8 Check gaps",
+   "title": "Lint: report upgrade and key-change paths without guardrails",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: static-analysis"
+   ],
+   "requirements": [
+    "FR-17",
+    "FR-22"
+   ],
+   "depends_on": [
+    "ZKS-I104"
+   ],
+   "summary": "Implement the rule from the research as a low-confidence heuristic with a clear manual follow-up.",
+   "steps": [
+    "Failing and passing samples; zero findings on the reference crate."
+   ],
+   "acceptance": [
+    "Rule documented in the registry and checklist (CL-21)"
+   ],
+   "files": [
+    "crates/lint/",
+    "crates/core/src/checklist.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I106",
+   "key": "privacy-research",
+   "milestone": "M8 Check gaps",
+   "title": "Research: what 'privacy mode' means per backend (FR-18)",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "research",
+    "area: cryptography",
+    "security: threat-model"
+   ],
+   "requirements": [
+    "FR-18"
+   ],
+   "depends_on": [],
+   "summary": "FR-18 asks to warn when a verifier accepts a non-zero-knowledge mode where privacy is claimed. Define what that means for Groth16, UltraHonk and RISC Zero.",
+   "steps": [
+    "Cite upstream docs; list what is detectable from contract code."
+   ],
+   "acceptance": [
+    "Rule proposal or a documented decision that it is not detectable"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I107",
+   "key": "corpus-privacy-case",
+   "milestone": "M8 Check gaps",
+   "title": "Corpus case or manual entry for a false privacy claim",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P3",
+    "research",
+    "area: corpus",
+    "security: threat-model"
+   ],
+   "requirements": [
+    "FR-26",
+    "FR-18"
+   ],
+   "depends_on": [
+    "ZKS-I106"
+   ],
+   "summary": "Add a measurable example or document it as a manual-only checklist case.",
+   "steps": [
+    "Follow the research outcome."
+   ],
+   "acceptance": [
+    "Either a tested case or a documented manual item"
+   ],
+   "files": [
+    "corpus/",
+    "docs/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I108",
+   "key": "fuzz-compile-example",
+   "milestone": "M9 Fuzzing",
+   "title": "Make the cargo-fuzz scaffold build against the reference verifier",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "testing",
+    "area: fuzzing",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-08"
+   ],
+   "depends_on": [],
+   "summary": "`init --fuzz` output was only syntax-checked. On a machine with nightly and cargo-fuzz, make a tracked `fuzz/` example that builds against the reference verifier.",
+   "steps": [
+    "Document the exact nightly version used.",
+    "Fix the template if it fails to compile and update its test."
+   ],
+   "acceptance": [
+    "`cargo fuzz build` succeeds",
+    "Template changes covered by the CLI scaffold test"
+   ],
+   "files": [
+    "fuzz/",
+    "crates/cli/src/scaffold.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I109",
+   "key": "fuzz-60s",
+   "milestone": "M9 Fuzzing",
+   "title": "Run the fuzz target for 60 seconds and record the result",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "testing",
+    "area: fuzzing",
+    "help-wanted",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-08"
+   ],
+   "depends_on": [
+    "ZKS-I108"
+   ],
+   "summary": "FR-08 acceptance requires a run of 60 seconds. Run it and record command, machine and outcome.",
+   "steps": [
+    "Run `cargo fuzz run verify_proof -- -max_total_time=60`."
+   ],
+   "acceptance": [
+    "Result recorded in docs/STATUS.md"
+   ],
+   "files": [
+    "docs/STATUS.md"
+   ],
+   "avoid": "Do not claim coverage numbers you did not measure.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I110",
+   "key": "fuzz-ci",
+   "milestone": "M9 Fuzzing",
+   "title": "Run a short fuzz job in scheduled CI",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: ci",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-08"
+   ],
+   "depends_on": [
+    "ZKS-I109",
+    "ZKS-I013"
+   ],
+   "summary": "Add a nightly scheduled job that runs the fuzz target for a bounded time.",
+   "steps": [
+    "Use a time limit and a failure artifact of the crashing input only."
+   ],
+   "acceptance": [
+    "Job runs on a schedule",
+    "Crash input is uploaded when found"
+   ],
+   "files": [
+    ".github/workflows/"
+   ],
+   "avoid": "Never upload secrets or full logs with sensitive content.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I111",
+   "key": "fuzz-seed-export",
+   "milestone": "M9 Fuzzing",
+   "title": "Export accepted-mutation inputs of corpus cases as fuzz seeds",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: corpus",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-09"
+   ],
+   "depends_on": [],
+   "summary": "Write the inputs that made vulnerable corpus variants accept a mutation into seed files.",
+   "steps": [
+    "Add a test-only exporter; seeds go under `fuzz/corpus/` as data."
+   ],
+   "acceptance": [
+    "Seeds are deterministic",
+    "Files are small and text-only"
+   ],
+   "files": [
+    "corpus/",
+    "fuzz/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I112",
+   "key": "fuzz-seed-replay",
+   "milestone": "M9 Fuzzing",
+   "title": "Replay a seed directory before random fuzzing",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: fuzzing"
+   ],
+   "requirements": [
+    "FR-09"
+   ],
+   "depends_on": [
+    "ZKS-I111"
+   ],
+   "summary": "Let `run_fuzz` replay provided seed inputs first, deterministically.",
+   "steps": [
+    "Add a `seeds` option with bounds on count and size."
+   ],
+   "acceptance": [
+    "A known-bad seed is found on iteration one"
+   ],
+   "files": [
+    "crates/checks/src/fuzz.rs",
+    "crates/checks/tests/fuzz.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I113",
+   "key": "fuzz-structure-aware",
+   "milestone": "M9 Fuzzing",
+   "title": "Fuzz: use adapter point variants for structure-aware mutations",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "enhancement",
+    "area: fuzzing",
+    "area: groth16"
+   ],
+   "requirements": [
+    "FR-08"
+   ],
+   "depends_on": [],
+   "summary": "Derive some fuzz cases from the adapter's semantic variants (off-curve, subgroup) instead of random bytes only.",
+   "steps": [
+    "Keep determinism and size bounds."
+   ],
+   "acceptance": [
+    "Fuzz tests unchanged in meaning",
+    "New cases appear in statistics"
+   ],
+   "files": [
+    "crates/checks/src/fuzz.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I114",
+   "key": "fuzz-docs",
+   "milestone": "M9 Fuzzing",
+   "title": "Document the fuzzing workflow",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "area: fuzzing",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-08"
+   ],
+   "depends_on": [
+    "ZKS-I109"
+   ],
+   "summary": "Write `docs/FUZZING.md`: in-process fuzzing versus cargo-fuzz, bounds, reproducing a finding from its seed.",
+   "steps": [
+    "Only document commands that were run."
+   ],
+   "acceptance": [
+    "Page linked from HARNESS.md"
+   ],
+   "files": [
+    "docs/FUZZING.md",
+    "docs/HARNESS.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I115",
+   "key": "lint-panic-macros",
+   "milestone": "M10 Static analysis",
+   "title": "Lint: panic!, unreachable! and todo! reachable from entrypoints",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "feature",
+    "area: static-analysis",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [],
+   "summary": "Extend the panic-on-input rule to explicit panic-like macros in contract entrypoints.",
+   "steps": [
+    "Failing and passing samples.",
+    "Keep zero findings on the reference crate."
+   ],
+   "acceptance": [
+    "Rule tested",
+    "Documented in the checklist"
+   ],
+   "files": [
+    "crates/lint/src/analysis.rs",
+    "crates/lint/tests/rules.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I116",
+   "key": "lint-macro-bodies",
+   "milestone": "M10 Static analysis",
+   "title": "Lint: analyse expressions inside macro bodies",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "enhancement",
+    "area: static-analysis",
+    "security: false-negative"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [],
+   "summary": "A dropped verify result inside a macro is not seen today.",
+   "steps": [
+    "Parse macro token streams as expressions where possible.",
+    "Bound recursion."
+   ],
+   "acceptance": [
+    "New failing sample flagged",
+    "No false positives on the reference crate"
+   ],
+   "files": [
+    "crates/lint/src/analysis.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I117",
+   "key": "lint-storage-growth",
+   "milestone": "M10 Static analysis",
+   "title": "Lint: unbounded persistent storage growth",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: static-analysis"
+   ],
+   "requirements": [
+    "FR-21"
+   ],
+   "depends_on": [],
+   "summary": "Flag persistent writes of vectors or maps that grow per call without a bound.",
+   "steps": [
+    "Failing and passing samples."
+   ],
+   "acceptance": [
+    "Reference crate clean"
+   ],
+   "files": [
+    "crates/lint/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I118",
+   "key": "lint-ttl",
+   "milestone": "M10 Static analysis",
+   "title": "Lint: persistent writes without extend_ttl",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: static-analysis"
+   ],
+   "requirements": [
+    "FR-21"
+   ],
+   "depends_on": [],
+   "summary": "Flag persistent entries written without TTL handling.",
+   "steps": [
+    "Failing and passing samples."
+   ],
+   "acceptance": [
+    "Reference crate clean"
+   ],
+   "files": [
+    "crates/lint/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I119",
+   "key": "lint-auth-address",
+   "milestone": "M10 Static analysis",
+   "title": "Lint: require_auth on an argument instead of the stored admin",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: static-analysis",
+    "security: false-negative"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [],
+   "summary": "A function that calls `require_auth` on a caller-supplied address without comparing it to the stored admin does not protect anything.",
+   "steps": [
+    "Failing and passing samples including the reference pool's deposit."
+   ],
+   "acceptance": [
+    "No new findings on the reference crate"
+   ],
+   "files": [
+    "crates/lint/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I120",
+   "key": "lint-false-positive-audit",
+   "milestone": "M10 Static analysis",
+   "title": "Run the lint on open-source Soroban contracts and record false positives",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "research",
+    "testing",
+    "area: static-analysis",
+    "security: false-positive",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-22",
+    "NFR-02"
+   ],
+   "depends_on": [],
+   "summary": "NFR-02 asks for few false positives on clean contracts. Run the lint on at least three licensed open-source Soroban contracts and classify each finding.",
+   "steps": [
+    "Record repo, commit and license for every contract.",
+    "Classify each finding as true positive, false positive or unclear."
+   ],
+   "acceptance": [
+    "Results table committed in docs",
+    "False positives become issues"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Do not publish a live exploitable vulnerability; report privately first (SECURITY.md).",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I121",
+   "key": "lint-location-tests",
+   "milestone": "M10 Static analysis",
+   "title": "Lint: exact line and column tests for every rule",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "testing",
+    "area: static-analysis",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [],
+   "summary": "Assert exact locations so SARIF locations stay trustworthy.",
+   "steps": [
+    "Add one test per rule."
+   ],
+   "acceptance": [
+    "Every rule asserts line and column"
+   ],
+   "files": [
+    "crates/lint/tests/rules.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I122",
+   "key": "lint-rules-docs",
+   "milestone": "M10 Static analysis",
+   "title": "Document each lint rule with a failing and a passing example",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "area: static-analysis",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [
+    "ZKS-I024"
+   ],
+   "summary": "Write `docs/rules/` pages generated or copied from tested samples.",
+   "steps": [
+    "Add a docs test that each example behaves as documented."
+   ],
+   "acceptance": [
+    "One page per lint rule"
+   ],
+   "files": [
+    "docs/rules/",
+    "crates/lint/tests/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I123",
+   "key": "fingerprint-vectors",
+   "milestone": "M11 Keys and budgets",
+   "title": "Freeze the Groth16 key fingerprint with known-answer tests",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "testing",
+    "reproducibility",
+    "area: groth16",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-15"
+   ],
+   "depends_on": [],
+   "summary": "Any change to the fingerprint algorithm silently breaks existing deployments. Add fixed input/output vectors.",
+   "steps": [
+    "Add at least three vectors including the toy key."
+   ],
+   "acceptance": [
+    "Test fails when the algorithm changes"
+   ],
+   "files": [
+    "adapters/groth16-bn254/tests/adapter.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I124",
+   "key": "fingerprint-doc",
+   "milestone": "M11 Keys and budgets",
+   "title": "Document the canonical key representation and fingerprint",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "area: groth16",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-15"
+   ],
+   "depends_on": [],
+   "summary": "Write the algorithm, domain tag and canonical form in `docs/FINGERPRINT.md`.",
+   "steps": [
+    "Include the toy key vector."
+   ],
+   "acceptance": [
+    "Linked from ARCHITECTURE.md"
+   ],
+   "files": [
+    "docs/FINGERPRINT.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I125",
+   "key": "vk-ic-count",
+   "milestone": "M11 Keys and budgets",
+   "title": "Check the key's input count against the configured public inputs",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "enhancement",
+    "area: groth16",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-15",
+    "FR-02"
+   ],
+   "depends_on": [
+    "ZKS-I042"
+   ],
+   "summary": "If the config declares N public inputs and the key has a different number, report it.",
+   "steps": [
+    "Add a finding or unsupported record with both numbers."
+   ],
+   "acceptance": [
+    "Mismatch detected",
+    "Match is silent"
+   ],
+   "files": [
+    "crates/checks/src/keys.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I126",
+   "key": "vk-degenerate",
+   "milestone": "M11 Keys and budgets",
+   "title": "Detect degenerate Groth16 keys",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: groth16",
+    "security: soundness"
+   ],
+   "requirements": [
+    "FR-15"
+   ],
+   "depends_on": [],
+   "summary": "Flag keys where alpha or beta is infinity, or gamma equals delta, as static warnings.",
+   "steps": [
+    "Failing and passing tests with edited toy keys."
+   ],
+   "acceptance": [
+    "Findings have location-free evidence and fix hints"
+   ],
+   "files": [
+    "adapters/groth16-bn254/src/proof.rs",
+    "crates/checks/src/keys.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I127",
+   "key": "vk-circom-research",
+   "milestone": "M11 Keys and budgets",
+   "title": "Research: obtain a circom key with an unused public input",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "research",
+    "area: groth16"
+   ],
+   "requirements": [
+    "FR-22",
+    "FR-26"
+   ],
+   "depends_on": [],
+   "summary": "arkworks cannot produce an infinity IC point. Find a reproducible circom or snarkjs path that does, with licenses.",
+   "steps": [
+    "Document tool versions and commands."
+   ],
+   "acceptance": [
+    "Ledger entry with a reproducible recipe"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I128",
+   "key": "vk-circom-fixture",
+   "milestone": "M11 Keys and budgets",
+   "title": "Commit the circom key fixture with provenance",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "testing",
+    "area: groth16"
+   ],
+   "requirements": [
+    "FR-22"
+   ],
+   "depends_on": [
+    "ZKS-I127"
+   ],
+   "summary": "Store the key as data and test that the unconstrained input is detected.",
+   "steps": [
+    "Add a provenance README next to the data."
+   ],
+   "acceptance": [
+    "Detected by `check_verifying_key`"
+   ],
+   "files": [
+    "adapters/groth16-bn254/tests/data/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I129",
+   "key": "corpus-vk-unconstrained",
+   "milestone": "M11 Keys and budgets",
+   "title": "Corpus case: key with an unconstrained public input",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: corpus",
+    "security: false-negative"
+   ],
+   "requirements": [
+    "FR-26",
+    "FR-22"
+   ],
+   "depends_on": [
+    "ZKS-I128"
+   ],
+   "summary": "Add the case with a demonstration that a proof stays valid when the input changes.",
+   "steps": [
+    "Exploit test without the kit."
+   ],
+   "acceptance": [
+    "Detected on vulnerable, clean on fixed"
+   ],
+   "files": [
+    "corpus/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I130",
+   "key": "budget-worst-cases",
+   "milestone": "M11 Keys and budgets",
+   "title": "Generate worst-case budget fixtures",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: checks"
+   ],
+   "requirements": [
+    "FR-19"
+   ],
+   "depends_on": [],
+   "summary": "Provide fixtures with maximum public inputs and maximum-magnitude scalars for budget runs.",
+   "steps": [
+    "Use the toy prover shapes."
+   ],
+   "acceptance": [
+    "Budget check accepts a list of named cases"
+   ],
+   "files": [
+    "crates/checks/src/budget.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I131",
+   "key": "budget-corpus-case",
+   "milestone": "M11 Keys and budgets",
+   "title": "Corpus case: cost grows with attacker input",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: corpus"
+   ],
+   "requirements": [
+    "FR-26",
+    "FR-20"
+   ],
+   "depends_on": [
+    "ZKS-I130"
+   ],
+   "summary": "Add a verifier whose cost grows with unbounded inputs and an exploit exceeding a configured limit.",
+   "steps": [
+    "Exploit and kit tests."
+   ],
+   "acceptance": [
+    "ZKS-BUDGET-EXCEEDED detected on vulnerable, clean on fixed"
+   ],
+   "files": [
+    "corpus/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I132",
+   "key": "bench-mutation",
+   "milestone": "M11 Keys and budgets",
+   "title": "Benchmark the mutation campaign runtime",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P3",
+    "benchmark",
+    "area: checks"
+   ],
+   "requirements": [
+    "NFR-03"
+   ],
+   "depends_on": [],
+   "summary": "Measure campaign runtime for the reference verifier with fixed seeds and record the method.",
+   "steps": [
+    "Use `std::time::Instant` in a test or example; no new dependency."
+   ],
+   "acceptance": [
+    "Numbers and machine recorded in docs/BENCHMARKS.md"
+   ],
+   "files": [
+    "docs/BENCHMARKS.md"
+   ],
+   "avoid": "Do not claim numbers you did not measure.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I133",
+   "key": "perf-corpus-summary",
+   "milestone": "M11 Keys and budgets",
+   "title": "Reduce the corpus summary runtime without changing results",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P3",
+    "performance",
+    "area: corpus"
+   ],
+   "requirements": [
+    "NFR-03"
+   ],
+   "depends_on": [],
+   "summary": "The summary takes about a minute in debug builds. Share expensive setup between runs without changing any result.",
+   "steps": [
+    "Profile first and post the profile.",
+    "Keep every corpus test unchanged."
+   ],
+   "acceptance": [
+    "Runtime reduced",
+    "All 20 cases produce identical findings"
+   ],
+   "files": [
+    "corpus/src/runner.rs"
+   ],
+   "avoid": "Do not skip or weaken any case to save time.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I134",
+   "key": "corpus-real-bugs-research",
+   "milestone": "M12 Corpus",
+   "title": "Research: public fixed ZK bugs that map to Soroban verifier or pool logic",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "research",
+    "area: corpus",
+    "security: threat-model",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-27"
+   ],
+   "depends_on": [],
+   "summary": "Survey public, already-fixed bugs (for example zksecurity/zkbugs, 0xPARC/zk-bug-tracker) and list those reproducible as contract-side cases.",
+   "steps": [
+    "Record source, commit, license and fix status for each candidate."
+   ],
+   "acceptance": [
+    "Candidate list with licenses",
+    "No unfixed vulnerabilities included"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Never include an unfixed or privately reported bug.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I135",
+   "key": "corpus-real-case-template",
+   "milestone": "M12 Corpus",
+   "title": "Corpus: template and checklist for adding a real fixed-bug case",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "area: corpus",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-27"
+   ],
+   "depends_on": [
+    "ZKS-I134"
+   ],
+   "summary": "Write the steps and required metadata (source, commit, license, permission) for real cases.",
+   "steps": [
+    "Extend `CONTRIBUTING.md` corpus section."
+   ],
+   "acceptance": [
+    "Checklist includes license and disclosure checks"
+   ],
+   "files": [
+    "CONTRIBUTING.md",
+    "docs/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I136",
+   "key": "corpus-docs-pages",
+   "milestone": "M12 Corpus",
+   "title": "Generate a documentation page per corpus case",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "area: corpus",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-27"
+   ],
+   "depends_on": [],
+   "summary": "Render `corpus/cases.json` into `docs/corpus/<id>.md` and test that they are in sync.",
+   "steps": [
+    "Add a small renderer script and a sync test."
+   ],
+   "acceptance": [
+    "20 pages generated",
+    "Test fails when stale"
+   ],
+   "files": [
+    "docs/corpus/",
+    "scripts/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I137",
+   "key": "corpus-taxonomy-report",
+   "milestone": "M12 Corpus",
+   "title": "Report taxonomy classes without a corpus case",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "testing",
+    "area: corpus",
+    "good first issue"
+   ],
+   "requirements": [
+    "FR-26"
+   ],
+   "depends_on": [],
+   "summary": "Today `resource_exhaustion` and `false_privacy_claim` have no case. Make the summary print uncovered classes.",
+   "steps": [
+    "Add to the summary Markdown and test it."
+   ],
+   "acceptance": [
+    "Uncovered classes listed"
+   ],
+   "files": [
+    "corpus/src/summary.rs",
+    "corpus/tests/summary.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I138",
+   "key": "tut-groth16",
+   "milestone": "M13 Documentation",
+   "title": "Tutorial: Groth16 from install to first report",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P1",
+    "documentation",
+    "area: cli"
+   ],
+   "requirements": [
+    "FR-32"
+   ],
+   "depends_on": [],
+   "summary": "Walk through install, init, checking the sample repository, reading the report and running the corpus.",
+   "steps": [
+    "Run every command on a clean checkout and paste real output."
+   ],
+   "acceptance": [
+    "Commands verified (say on which OS)",
+    "Linked from README"
+   ],
+   "files": [
+    "docs/tutorials/groth16.md"
+   ],
+   "avoid": "No unverified commands.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I139",
+   "key": "tut-pool-harness",
+   "milestone": "M13 Documentation",
+   "title": "Tutorial: write a pool harness for your own contract",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "documentation",
+    "area: pool"
+   ],
+   "requirements": [
+    "FR-32"
+   ],
+   "depends_on": [
+    "ZKS-I036"
+   ],
+   "summary": "Show how to implement a `PoolTarget` and `ProofFactory`, or use the config-based path.",
+   "steps": [
+    "Use the corpus pool as the worked example; the example must compile."
+   ],
+   "acceptance": [
+    "Example compiles in CI"
+   ],
+   "files": [
+    "docs/tutorials/pool.md",
+    "crates/checks/examples/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I140",
+   "key": "tut-corpus-case",
+   "milestone": "M13 Documentation",
+   "title": "Tutorial: add a corpus case",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "area: corpus",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "FR-32"
+   ],
+   "depends_on": [],
+   "summary": "Step-by-step walkthrough of the exploit test, kit test and metadata entry.",
+   "steps": [
+    "Use an existing case as the example."
+   ],
+   "acceptance": [
+    "Steps match the repository"
+   ],
+   "files": [
+    "docs/tutorials/corpus-case.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I141",
+   "key": "docs-traceability",
+   "milestone": "M13 Documentation",
+   "title": "Requirement traceability table (FR to code to tests)",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "For each of the 32 requirements, link the code and the tests that cover it.",
+   "steps": [
+    "Generate by hand; add a docs test that every path in the table exists."
+   ],
+   "acceptance": [
+    "32 rows",
+    "Links valid"
+   ],
+   "files": [
+    "docs/TRACEABILITY.md",
+    "crates/core/tests/docs.rs"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I142",
+   "key": "docs-threat-model",
+   "milestone": "M13 Documentation",
+   "title": "Write docs/THREAT_MODEL.md from the project context",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "documentation",
+    "security: threat-model"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Describe attackers, assets, trust boundaries and what is out of scope, using the twelve-class taxonomy.",
+   "steps": [
+    "Cite PROJECT_CONTEXT.md; add nothing the tool does not address."
+   ],
+   "acceptance": [
+    "Each class links to rules and checklist items"
+   ],
+   "files": [
+    "docs/THREAT_MODEL.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I143",
+   "key": "docs-limitations",
+   "milestone": "M13 Documentation",
+   "title": "Consolidate 'what this tool cannot see' in one page",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "security: threat-model",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-13"
+   ],
+   "depends_on": [],
+   "summary": "Gather every limitation now spread over STATUS, HARNESS and the checks.",
+   "steps": [
+    "Link each item to the issue that would address it."
+   ],
+   "acceptance": [
+    "Page linked from README"
+   ],
+   "files": [
+    "docs/LIMITATIONS.md",
+    "README.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I144",
+   "key": "docs-faq",
+   "milestone": "M13 Documentation",
+   "title": "FAQ: why checks are skipped or unsupported, and what native means",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P3",
+    "documentation",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-11"
+   ],
+   "depends_on": [],
+   "summary": "Answer the questions new users will have.",
+   "steps": [
+    "Keep answers short and link to detail."
+   ],
+   "acceptance": [
+    "At least ten questions"
+   ],
+   "files": [
+    "docs/FAQ.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I145",
+   "key": "docs-actions-usage",
+   "milestone": "M13 Documentation",
+   "title": "Documentation: using SARIF output in GitHub Actions",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "area: ci"
+   ],
+   "requirements": [
+    "FR-30"
+   ],
+   "depends_on": [
+    "ZKS-I027"
+   ],
+   "summary": "Write a verified workflow snippet that uploads the report.",
+   "steps": [
+    "Test the snippet in a scratch repository."
+   ],
+   "acceptance": [
+    "Snippet verified"
+   ],
+   "files": [
+    "docs/CI.md"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I146",
+   "key": "github-action",
+   "milestone": "M14 Release readiness",
+   "title": "Provide a GitHub Action wrapper",
+   "labels": [
+    "difficulty: Medium",
+    "Priority: P2",
+    "feature",
+    "area: ci",
+    "area: cli"
+   ],
+   "requirements": [
+    "FR-30"
+   ],
+   "depends_on": [
+    "ZKS-I013",
+    "ZKS-I027"
+   ],
+   "summary": "Wrap `zk-sentinel check` as a composite action with pinned versions and SARIF upload.",
+   "steps": [
+    "Least-privilege permissions; no secrets."
+   ],
+   "acceptance": [
+    "Example workflow uses the action"
+   ],
+   "files": [
+    "action.yml",
+    "docs/CI.md"
+   ],
+   "avoid": "Pin every third-party action by commit SHA.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I147",
+   "key": "protocol-status-research",
+   "milestone": "M14 Release readiness",
+   "title": "Research: current mainnet protocol and ZK host-function status",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P1",
+    "research",
+    "area: soroban",
+    "security: threat-model",
+    "good first issue",
+    "help-wanted"
+   ],
+   "requirements": [
+    "NFR-06"
+   ],
+   "depends_on": [],
+   "summary": "Verify the live protocol and whether CAP-74, CAP-75 and CAP-80 semantics changed after Protocol 26. The Protocol 28 outcome was never verified.",
+   "steps": [
+    "Cite official sources with dates."
+   ],
+   "acceptance": [
+    "Ledger entry with sources"
+   ],
+   "files": [
+    "docs/RESEARCH_LEDGER.md"
+   ],
+   "avoid": "Research only.",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I148",
+   "key": "report-assumption-update",
+   "milestone": "M14 Release readiness",
+   "title": "Update report assumptions after the protocol check",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation",
+    "area: reporting"
+   ],
+   "requirements": [
+    "NFR-06"
+   ],
+   "depends_on": [
+    "ZKS-I147"
+   ],
+   "summary": "Update the host-function assumption text printed in reports and in docs.",
+   "steps": [
+    "Keep wording factual and dated."
+   ],
+   "acceptance": [
+    "Text matches the ledger"
+   ],
+   "files": [
+    "crates/cli/src/lib.rs",
+    "docs/"
+   ],
+   "avoid": "",
+   "owner": false
+  },
+  {
+   "id": "ZKS-I149",
+   "key": "release-checklist",
+   "milestone": "M14 Release readiness",
+   "title": "Write docs/RELEASING.md",
+   "labels": [
+    "difficulty: Easy",
+    "Priority: P2",
+    "documentation"
+   ],
+   "requirements": [
+    "NFR-10"
+   ],
+   "depends_on": [
+    "ZKS-I002",
+    "ZKS-I013",
+    "ZKS-I005"
+   ],
+   "summary": "List what must be true before tagging v0.1.0: license, CI green, audit clean, Wasm budgets, SARIF verified, two backends, tutorial timed.",
+   "steps": [
+    "Link each item to its issue."
+   ],
+   "acceptance": [
+    "Checklist references real issues"
+   ],
+   "files": [
+    "docs/RELEASING.md"
+   ],
+   "avoid": "",
+   "owner": false
+  }
+ ]
 }

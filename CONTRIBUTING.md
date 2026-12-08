@@ -2,13 +2,22 @@
 
 Soroban ZK Sentinel is pre-alpha, open-source pre-audit testing for Stellar ZK verifier contracts. It is not an audit tool and never calls a clean run secure. Contributions that keep that honesty are very welcome.
 
-**License status:** no license has been selected yet (see ZKS-I33 in `docs/ISSUES_BACKLOG.md`). The maintainer must add one before outside contributions are merged. Until then, open issues and discussions freely, and hold off on pull requests unless the maintainer has told you otherwise.
+**License status:** no license has been selected yet (see ZKS-I001 and ZKS-I002 in `docs/ISSUES_BACKLOG.md`). The maintainer must add one before outside contributions are merged. Until then, open issues and discussions freely, and hold off on pull requests unless the maintainer has told you otherwise.
 
 ## Where to start
 
 1. Read `docs/STATUS.md` (what exists), `docs/ROADMAP.md` (what comes next) and `docs/ARCHITECTURE.md` (how the crates fit).
-2. Pick an issue labelled `good first issue`. Each issue in `docs/ISSUES_BACKLOG.md` is small, has acceptance criteria and names the likely files. Comment on the issue before you start so work is not duplicated.
+2. Pick an open issue. Each one is small, has acceptance criteria, names the likely files and lists **the issues that block it**. Start with `good first issue` or `help-wanted`.
 3. Requirement IDs (`FR-xx`, `NFR-xx`) refer to `docs/PROJECT_CONTEXT.md`. Reference them in your PR.
+
+## Issues, dependencies and labels
+
+- **Blockers come first.** If an issue says *Blocked by #N*, wait until #N is merged into `main` before you start. If a blocker is still open, comment and pick another issue. Do not build on someone else's unmerged branch and do not combine an issue with its blocker.
+- **Claim before you start.** Comment on the issue and wait to be assigned so work is not duplicated. If you stop, say so.
+- **One issue, one pull request, one small patch.** If the work is growing, stop and ask to split it.
+- **Stay in scope.** Each issue lists the files it expects to change and a "Do not" list. Anything else needs agreement in the issue first.
+- **Labels.** `difficulty: Easy | Medium | Hard | Expert`; `Priority: P0 | P1 | P2 | P3` (P0 first); `security: ...` (severity, or `false-positive`, `false-negative`, `soundness`, `threat-model` for detector-quality and modelling issues); `area: ...` (cryptography, groth16, soroban, verifier, pool, corpus, checks, static-analysis, fuzzing, cli, reporting, ci); type labels (`bug`, `enhancement`, `feature`, `documentation`, `refactor`, `performance`, `research`, `testing`, `regression`, `benchmark`, `reproducibility`, `coverage`); plus `good first issue` and `help-wanted`.
+- **Open the pull request with the template** in `.github/pull_request_template.md`; maintainers review with `docs/PR_REVIEW_GUIDE.md`.
 
 ## Set up
 

@@ -6,7 +6,7 @@ Soroban ZK Sentinel is pre-alpha pre-audit tooling. It is not an audit, and a cl
 
 Report issues in the tool itself (for example a way to make it crash on hostile input, execute fixture data, or leak data) privately, not in a public issue.
 
-Contact: **to be completed by the maintainer** (enable GitHub private vulnerability reporting or add a monitored address; tracked as ZKS-I36).
+Contact: **to be completed by the maintainer** (enable GitHub private vulnerability reporting or add a monitored address; tracked as ZKS-I005).
 
 ## Vulnerabilities in other people's contracts
 

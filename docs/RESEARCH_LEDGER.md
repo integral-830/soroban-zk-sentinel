@@ -19,9 +19,9 @@ Every external fact the code relies on, with where it came from. Access date for
 
 ## Known unknowns (not researched)
 
-- UltraHonk: proof, key and public-input layouts of rs-soroban-ultrahonk; Noir and bb versions; license (ZKS-I01).
-- RISC Zero Groth16: seal, journal, image ID and claim handling of NethermindEth/stellar-risc0-verifier; license (ZKS-I04).
+- UltraHonk: proof, key and public-input layouts of rs-soroban-ultrahonk; Noir and bb versions; license (ZKS-I056 to ZKS-I061).
+- RISC Zero Groth16: seal, journal, image ID and claim handling of NethermindEth/stellar-risc0-verifier; license (ZKS-I073 to ZKS-I076).
 - Scout, Komet, Picus, circomspect integration (FR-23).
-- GitHub code scanning acceptance of the generated SARIF (ZKS-I24).
-- cargo-fuzz execution, cargo-audit results (ZKS-I12, I23).
-- Current mainnet protocol and any change to the ZK host functions since Protocol 26 (ZKS-I35).
+- GitHub code scanning acceptance of the generated SARIF (ZKS-I027).
+- cargo-fuzz execution, cargo-audit results (ZKS-I108, ZKS-I015).
+- Current mainnet protocol and any change to the ZK host functions since Protocol 26 (ZKS-I147).

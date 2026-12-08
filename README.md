@@ -45,7 +45,8 @@ Runtime campaigns on your own contract currently need a small Rust harness; see 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Crates, data flow, encodings, rule IDs |
 | [docs/HARNESS.md](docs/HARNESS.md) | Running the checks on your own contract |
 | [docs/RESEARCH_LEDGER.md](docs/RESEARCH_LEDGER.md) | Sources for every external fact, and the known unknowns |
-| [docs/ISSUES_BACKLOG.md](docs/ISSUES_BACKLOG.md) | 36 small issues for the remaining work |
+| [docs/ISSUES_BACKLOG.md](docs/ISSUES_BACKLOG.md) | 149 small issues with explicit blockers for the remaining work |
+| [docs/PR_REVIEW_GUIDE.md](docs/PR_REVIEW_GUIDE.md) | What a pull request must satisfy to be merged |
 | [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) | Product, requirements (FR-01 to FR-32) and threat model |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md) | How to contribute, disclosure policy, rules for AI agents |
 
