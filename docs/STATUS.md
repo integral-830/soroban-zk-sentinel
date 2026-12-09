@@ -12,8 +12,9 @@ Soroban ZK Sentinel is **experimental / pre-alpha**. No release exists. Requirem
 | All 32 requirements | 21 done, 3 partial, 8 not started (about 70% counting a partial as half) |
 | Backends with an adapter | 1 of 3 (Groth16/BN254) |
 | Corpus cases | 20 synthetic, all detected, all fixed variants clean |
-| Automated tests | 219 passing in 39 test binaries, 0 failing |
+| Automated tests | All pass in the final clean-room run (`cargo test --workspace --all-features`); the exact count is recorded in the delivery log, because it changes with every patch |
 | Verified with | Rust 1.97.1 (Ubuntu package), soroban-sdk 29.0.1, arkworks 0.6.0 |
+| Issue backlog | 149 small issues with explicit blockers in 15 milestones (`docs/ISSUES_BACKLOG.md`) |
 
 The corpus figure is self-authored: it measures regressions against known cases and says nothing about real-world recall. Contract tests do not prove circuit correctness.
 
